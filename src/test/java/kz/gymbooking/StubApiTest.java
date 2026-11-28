@@ -4,6 +4,8 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -20,8 +22,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -173,6 +176,81 @@ class StubApiTest {
                 SELECT COUNT(*) FROM workout_plans
                 WHERE id = ? AND created_by_user_id = user_id
                 """, Integer.class, personalPlanId));
+    }
+
+    @Test
+    @Transactional
+    void userTrainingContextContainsOnlyPlansAndSessionsForThatAccount() {
+        var client = users.create("Context Client", "context-client-" + UUID.randomUUID() + "@example.test",
+                null, "test-hash", "CLIENT");
+        var trainer = users.create("Context Trainer", "context-trainer-" + UUID.randomUUID() + "@example.test",
+                null, "test-hash", "TRAINER");
+        var otherClient = users.create("Other Client", "other-client-" + UUID.randomUUID() + "@example.test",
+                null, "test-hash", "CLIENT");
+        long exerciseId = training.findExercises(null).getFirst().id();
+
+        long clientPlanId = jdbc.queryForObject("""
+                INSERT INTO workout_plans (created_by_user_id, user_id, name)
+                VALUES (?, ?, 'Client plan')
+                RETURNING id
+                """, Long.class, trainer.id(), client.id());
+        long otherPlanId = jdbc.queryForObject("""
+                INSERT INTO workout_plans (created_by_user_id, user_id, name)
+                VALUES (?, ?, 'Other plan')
+                RETURNING id
+                """, Long.class, otherClient.id(), otherClient.id());
+        jdbc.update("""
+                INSERT INTO workout_plan_exercises
+                    (plan_id, exercise_id, position, target_sets, target_reps, target_weight_kg)
+                VALUES (?, ?, 1, 3, 10, 20.00)
+                """, clientPlanId, exerciseId);
+
+        OffsetDateTime startedAt = OffsetDateTime.now(ZoneOffset.UTC);
+        long sessionId = jdbc.queryForObject("""
+                INSERT INTO workout_sessions (user_id, plan_id, started_at, duration_min, status, notes)
+                VALUES (?, ?, ?, 40, 'IN_PROGRESS', 'Training context note')
+                RETURNING id
+                """, Long.class, client.id(), clientPlanId, startedAt);
+        jdbc.update("""
+                INSERT INTO workout_exercises (workout_id, exercise_id, sets_count, reps_per_set, weight_kg)
+                VALUES (?, ?, 3, 10, 20.00)
+                """, sessionId, exerciseId);
+
+        var context = training.findUserTrainingContext(client.id()).orElseThrow();
+
+        assertEquals(client.id(), context.userId());
+        assertEquals(1, context.plans().size());
+        assertEquals(clientPlanId, context.plans().getFirst().id());
+        assertEquals(trainer.id(), context.plans().getFirst().createdByUserId());
+        assertEquals(1, context.plans().getFirst().exercises().size());
+        assertEquals(1, context.sessions().size());
+        assertEquals(sessionId, context.sessions().getFirst().id());
+        assertEquals(clientPlanId, context.sessions().getFirst().planId());
+        assertEquals("Training context note", context.sessions().getFirst().notes());
+        assertEquals(1, context.sessions().getFirst().exercises().size());
+        assertEquals(otherPlanId, training.findUserTrainingContext(otherClient.id())
+                .orElseThrow().plans().getFirst().id());
+        assertFalse(training.findUserTrainingContext(Long.MAX_VALUE).isPresent());
+    }
+
+    @Test
+    @Transactional
+    void workoutSessionCannotReferenceAnotherUsersPlan() {
+        var client = users.create("Owner Client", "owner-client-" + UUID.randomUUID() + "@example.test",
+                null, "test-hash", "CLIENT");
+        var otherClient = users.create("Different Client", "different-client-" + UUID.randomUUID() + "@example.test",
+                null, "test-hash", "CLIENT");
+        long otherPlanId = jdbc.queryForObject("""
+                INSERT INTO workout_plans (created_by_user_id, user_id, name)
+                VALUES (?, ?, 'Private plan')
+                RETURNING id
+                """, Long.class, otherClient.id(), otherClient.id());
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.queryForObject("""
+                INSERT INTO workout_sessions (user_id, plan_id, started_at, duration_min)
+                VALUES (?, ?, ?, 30)
+                RETURNING id
+                """, Long.class, client.id(), otherPlanId, OffsetDateTime.now(ZoneOffset.UTC)));
     }
 
     @Test

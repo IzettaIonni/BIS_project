@@ -5,13 +5,17 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import kz.gymbooking.dto.ExerciseMuscleGroupResponse;
 import kz.gymbooking.dto.ExerciseResponse;
 import kz.gymbooking.dto.MuscleGroupResponse;
 import kz.gymbooking.dto.TrainingChartPoint;
+import kz.gymbooking.dto.UserTrainingContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class TrainingRepository {
@@ -75,6 +79,88 @@ public class TrainingRepository {
                 .toList();
     }
 
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Optional<UserTrainingContext> findUserTrainingContext(long userId) {
+        if (userId <= 0) {
+            throw new IllegalArgumentException("userId must be positive");
+        }
+        Boolean userExists = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM users WHERE id = ?)", Boolean.class, userId);
+        if (!Boolean.TRUE.equals(userExists)) {
+            return Optional.empty();
+        }
+
+        Map<Long, PlanBuilder> plans = new LinkedHashMap<>();
+        jdbc.query("""
+                SELECT plans.id, plans.created_by_user_id, plans.name, plans.description, plans.created_at,
+                       plan_exercises.position, plan_exercises.exercise_id,
+                       exercises.name AS exercise_name, plan_exercises.target_sets,
+                       plan_exercises.target_reps, plan_exercises.target_weight_kg
+                FROM workout_plans plans
+                LEFT JOIN workout_plan_exercises plan_exercises ON plan_exercises.plan_id = plans.id
+                LEFT JOIN exercises ON exercises.id = plan_exercises.exercise_id
+                WHERE plans.user_id = ?
+                ORDER BY plans.created_at DESC, plans.id DESC, plan_exercises.position
+                """, rs -> {
+            long planId = rs.getLong("id");
+            long createdByUserId = rs.getLong("created_by_user_id");
+            String name = rs.getString("name");
+            String description = rs.getString("description");
+            OffsetDateTime createdAt = rs.getObject("created_at", OffsetDateTime.class);
+            PlanBuilder plan = plans.computeIfAbsent(planId, ignored ->
+                    new PlanBuilder(planId, createdByUserId, name, description, createdAt));
+            Long exerciseId = rs.getObject("exercise_id", Long.class);
+            if (exerciseId != null) {
+                plan.exercises.add(new UserTrainingContext.PlannedExercise(
+                        rs.getInt("position"),
+                        exerciseId,
+                        rs.getString("exercise_name"),
+                        rs.getInt("target_sets"),
+                        rs.getInt("target_reps"),
+                        rs.getBigDecimal("target_weight_kg")));
+            }
+        }, userId);
+
+        Map<Long, SessionBuilder> sessions = new LinkedHashMap<>();
+        jdbc.query("""
+                SELECT sessions.id, sessions.plan_id, sessions.started_at, sessions.duration_min,
+                       sessions.status, sessions.completed_at, sessions.notes,
+                       workout_exercises.exercise_id, exercises.name AS exercise_name,
+                       workout_exercises.sets_count, workout_exercises.reps_per_set,
+                       workout_exercises.weight_kg
+                FROM workout_sessions sessions
+                LEFT JOIN workout_exercises ON workout_exercises.workout_id = sessions.id
+                LEFT JOIN exercises ON exercises.id = workout_exercises.exercise_id
+                WHERE sessions.user_id = ?
+                ORDER BY sessions.started_at DESC, sessions.id DESC, workout_exercises.exercise_id
+                """, rs -> {
+            long sessionId = rs.getLong("id");
+            Long planId = rs.getObject("plan_id", Long.class);
+            OffsetDateTime startedAt = rs.getObject("started_at", OffsetDateTime.class);
+            int durationMin = rs.getInt("duration_min");
+            String status = rs.getString("status");
+            OffsetDateTime completedAt = rs.getObject("completed_at", OffsetDateTime.class);
+            String notes = rs.getString("notes");
+            SessionBuilder session = sessions.computeIfAbsent(sessionId, ignored ->
+                    new SessionBuilder(
+                            sessionId, planId, startedAt, durationMin, status, completedAt, notes));
+            Long exerciseId = rs.getObject("exercise_id", Long.class);
+            if (exerciseId != null) {
+                session.exercises.add(new UserTrainingContext.CompletedExercise(
+                        exerciseId,
+                        rs.getString("exercise_name"),
+                        rs.getInt("sets_count"),
+                        rs.getInt("reps_per_set"),
+                        rs.getBigDecimal("weight_kg")));
+            }
+        }, userId);
+
+        return Optional.of(new UserTrainingContext(
+                userId,
+                plans.values().stream().map(PlanBuilder::build).toList(),
+                sessions.values().stream().map(SessionBuilder::build).toList()));
+    }
+
     public List<TrainingChartPoint> findDemoChart(OffsetDateTime from, OffsetDateTime to, String interval) {
         return jdbc.query("""
                 SELECT date_trunc(?, workouts.started_at AT TIME ZONE 'UTC')::date AS period_start,
@@ -110,6 +196,61 @@ public class TrainingRepository {
 
     private record ExerciseRow(
             long id, String name, String description, long muscleGroupId, String muscleGroup, String role) {
+    }
+
+    private static final class PlanBuilder {
+        private final long id;
+        private final long createdByUserId;
+        private final String name;
+        private final String description;
+        private final OffsetDateTime createdAt;
+        private final List<UserTrainingContext.PlannedExercise> exercises = new ArrayList<>();
+
+        private PlanBuilder(long id, long createdByUserId, String name, String description, OffsetDateTime createdAt) {
+            this.id = id;
+            this.createdByUserId = createdByUserId;
+            this.name = name;
+            this.description = description;
+            this.createdAt = createdAt;
+        }
+
+        private UserTrainingContext.WorkoutPlan build() {
+            return new UserTrainingContext.WorkoutPlan(
+                    id, createdByUserId, name, description, createdAt, exercises);
+        }
+    }
+
+    private static final class SessionBuilder {
+        private final long id;
+        private final Long planId;
+        private final OffsetDateTime startedAt;
+        private final int durationMin;
+        private final String status;
+        private final OffsetDateTime completedAt;
+        private final String notes;
+        private final List<UserTrainingContext.CompletedExercise> exercises = new ArrayList<>();
+
+        private SessionBuilder(
+                long id,
+                Long planId,
+                OffsetDateTime startedAt,
+                int durationMin,
+                String status,
+                OffsetDateTime completedAt,
+                String notes) {
+            this.id = id;
+            this.planId = planId;
+            this.startedAt = startedAt;
+            this.durationMin = durationMin;
+            this.status = status;
+            this.completedAt = completedAt;
+            this.notes = notes;
+        }
+
+        private UserTrainingContext.WorkoutSession build() {
+            return new UserTrainingContext.WorkoutSession(
+                    id, planId, startedAt, durationMin, status, completedAt, notes, exercises);
+        }
     }
 
     private static final class ExerciseBuilder {
