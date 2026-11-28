@@ -54,6 +54,12 @@ The database has these training tables:
   authentication and API access to this context are not implemented here.
 - `workout_exercises` stores the exercises, sets, reps, and weight actually
   completed in a workout session.
+- `user_point_transactions` records a user's point transactions and can link
+  points to a booking or workout. The total is calculated from the transactions.
+- `user_streaks` stores a user's current and best workout or class-attendance
+  streak and links its latest activity to the matching booking or workout.
+- `badges` is the badge catalog, and `user_badges` records which badges a user
+  earned, with an optional link to the booking or workout associated with it.
 
 Exercise responses list the linked muscle groups and mark each one as primary or
 secondary.
