@@ -101,6 +101,9 @@ CREATE TABLE IF NOT EXISTS workout_plans (
 CREATE INDEX IF NOT EXISTS workout_plans_user_idx
     ON workout_plans (user_id, created_at);
 
+CREATE UNIQUE INDEX IF NOT EXISTS workout_plans_id_user_idx
+    ON workout_plans (id, user_id);
+
 CREATE TABLE IF NOT EXISTS workout_plan_exercises (
     plan_id BIGINT NOT NULL REFERENCES workout_plans (id) ON DELETE CASCADE,
     exercise_id BIGINT NOT NULL REFERENCES exercises (id),
@@ -136,6 +139,18 @@ ALTER TABLE workout_sessions
 
 ALTER TABLE workout_sessions
     ADD COLUMN IF NOT EXISTS completed_at TIMESTAMP WITH TIME ZONE;
+
+ALTER TABLE workout_sessions
+    DROP CONSTRAINT IF EXISTS workout_sessions_plan_id_fkey;
+
+ALTER TABLE workout_sessions
+    DROP CONSTRAINT IF EXISTS workout_sessions_plan_owner_fkey;
+
+ALTER TABLE workout_sessions
+    ADD CONSTRAINT workout_sessions_plan_owner_fkey
+    FOREIGN KEY (plan_id, user_id)
+    REFERENCES workout_plans (id, user_id)
+    ON DELETE SET NULL (plan_id);
 
 CREATE INDEX IF NOT EXISTS workout_sessions_plan_idx
     ON workout_sessions (plan_id);

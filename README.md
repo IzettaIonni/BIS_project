@@ -49,6 +49,9 @@ The database has these training tables:
 - A workout session can use a plan and has an `IN_PROGRESS`, `COMPLETED`, or
   `CANCELLED` status. `completed_at` stores when it was finished. The existing
   `notes` field is used for the user's comment.
+- A session can only reference a plan assigned to the same user. The training
+  repository can assemble that user's plans and workout history by account ID;
+  authentication and API access to this context are not implemented here.
 - `workout_exercises` stores the exercises, sets, reps, and weight actually
   completed in a workout session.
 
