@@ -92,6 +92,7 @@ public class TrainingRepository {
                     ON exercise_muscle_groups.exercise_id = workout_exercises.exercise_id
                 JOIN muscle_groups ON muscle_groups.id = exercise_muscle_groups.muscle_group_id
                 WHERE users.email = 'demo-chart@gym.local'
+                  AND workouts.status = 'COMPLETED'
                   AND workouts.started_at >= ?
                   AND workouts.started_at < ?
                 GROUP BY 1, muscle_groups.id, muscle_groups.name

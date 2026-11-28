@@ -44,8 +44,9 @@ DELETE FROM workout_sessions
 WHERE user_id = (SELECT id FROM users WHERE email = 'demo-chart@gym.local')
   AND notes = 'Demo chart data';
 
-INSERT INTO workout_sessions (user_id, started_at, duration_min, notes)
-SELECT users.id, samples.started_at, samples.duration_min, 'Demo chart data'
+INSERT INTO workout_sessions (user_id, started_at, duration_min, status, completed_at, notes)
+SELECT users.id, samples.started_at, samples.duration_min, 'COMPLETED',
+       samples.started_at + samples.duration_min * INTERVAL '1 minute', 'Demo chart data'
 FROM users
 CROSS JOIN (VALUES
     ((CURRENT_DATE - 28 + TIME '08:00') AT TIME ZONE 'UTC', 55),
