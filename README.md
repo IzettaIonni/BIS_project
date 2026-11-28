@@ -40,8 +40,17 @@ The database has these training tables:
 - `exercises` stores exercise names and descriptions.
 - `exercise_muscle_groups` links exercises to muscle groups. An exercise can
   use more than one group. Each link is marked as primary or secondary.
+- `workout_plans` stores workout plans. `created_by_user_id` is the person who
+  created the plan, and `user_id` is the person the plan is for. For a personal
+  plan, these can be the same user. A trainer can also create a plan for a client.
+- `workout_plan_exercises` stores the ordered exercises in a plan, with target
+  sets, reps, and an optional target weight.
 - `workout_sessions` stores the user and start time for a workout.
-- `workout_exercises` stores the exercises, sets, reps, and weight in a workout.
+- A workout session can use a plan and has an `IN_PROGRESS`, `COMPLETED`, or
+  `CANCELLED` status. `completed_at` stores when it was finished. The existing
+  `notes` field is used for the user's comment.
+- `workout_exercises` stores the exercises, sets, reps, and weight actually
+  completed in a workout session.
 
 Exercise responses list the linked muscle groups and mark each one as primary or
 secondary.
@@ -91,6 +100,7 @@ Do not add the group totals together to calculate the total for a workout.
 
 The fitness device endpoints and `/users/me/metrics` are still stubs. They are
 separate from the exercise and workout data used by the training chart.
+AI workout recommendations are not implemented.
 
 ## Other API areas
 
