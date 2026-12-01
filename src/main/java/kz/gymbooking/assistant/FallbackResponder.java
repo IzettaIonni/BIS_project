@@ -60,25 +60,25 @@ public class FallbackResponder {
 
     /** Next class of the most attended type, else the next own booking, else the next class in the schedule. */
     private static Optional<String> nextClass(AssistantContext ctx) {
-//        Optional<String> favourite = ctx.bookingsByType().stream()
-//                .filter(t -> t.attended() > 0)
-//                .max(Comparator.comparingInt(TypeStats::attended))
-//                .map(TypeStats::type);
-//        if (favourite.isPresent()) {
-//            Optional<ScheduledClass> next = ctx.schedule().stream()
-//                    .filter(c -> favourite.get().equals(c.type())).findFirst();
-//            if (next.isPresent()) {
-//                return Optional.of("Ближайшее занятие вашего любимого типа «" + favourite.get() + "»: "
-//                        + describe(next.get()) + ".");
-//            }
-//        }
-//        if (!ctx.upcomingBookings().isEmpty()) {
-//            UpcomingBooking b = ctx.upcomingBookings().getFirst();
-//            return Optional.of("Ваше ближайшее занятие: " + b.name() + ", " + AssistantContext.format(b.start()) + ".");
-//        }
-//        if (!ctx.schedule().isEmpty()) {
-//            return Optional.of("Ближайшее занятие в расписании: " + describe(ctx.schedule().getFirst()) + ".");
-//        }
+        Optional<String> favourite = ctx.bookingsByType().stream()
+                .filter(t -> t.attended() > 0)
+                .max(Comparator.comparingInt(TypeStats::attended))
+                .map(TypeStats::type);
+        if (favourite.isPresent()) {
+            Optional<ScheduledClass> next = ctx.schedule().stream()
+                    .filter(c -> favourite.get().equals(c.type())).findFirst();
+            if (next.isPresent()) {
+                return Optional.of("Ближайшее занятие вашего любимого типа «" + favourite.get() + "»: "
+                        + describe(next.get()) + ".");
+            }
+        }
+        if (!ctx.upcomingBookings().isEmpty()) {
+            UpcomingBooking b = ctx.upcomingBookings().get(0);
+            return Optional.of("Ваше ближайшее занятие: " + b.name() + ", " + AssistantContext.format(b.start()) + ".");
+        }
+        if (!ctx.schedule().isEmpty()) {
+            return Optional.of("Ближайшее занятие в расписании: " + describe(ctx.schedule().get(0)) + ".");
+        }
         return Optional.empty();
     }
 

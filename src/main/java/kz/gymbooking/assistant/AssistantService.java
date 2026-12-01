@@ -6,10 +6,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Collection;
-import java.util.Iterator;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.ListIterator;
 
 import kz.gymbooking.domain.AssistantMessage;
 import kz.gymbooking.domain.MessageRole;
@@ -19,7 +18,6 @@ import kz.gymbooking.dto.AssistantReplyResponse;
 import kz.gymbooking.error.ApiException;
 import kz.gymbooking.repository.AssistantMessageRepository;
 import kz.gymbooking.security.AuthUser;
-import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
@@ -113,138 +111,18 @@ public class AssistantService {
      * question and returns the earlier conversation (oldest first), read before the save so it never holds it.
      */
     private List<LlmTurn> saveQuestion(AuthUser user, String question) {
-//        Instant since = clock.instant().minus(RATE_WINDOW);
-//        if (messages.countByUserIdAndRoleAndCreatedAtAfter(user.id(), MessageRole.USER, since)
-//                >= props.getRateLimitPerHour()) {
-//            throw ApiException.rateLimited("Too many assistant messages, try again later");
-//        }
-//        List<LlmTurn> history = messages.findRecent(user.id(), props.getHistorySize()).reversed().stream()
-//                .map(m -> new LlmTurn(m.getRole(), m.getText()))
-//                .toList();
-//        save(user, MessageRole.USER, question, null);
-//
-        return new List<LlmTurn>() {
-            @Override
-            public int size() {
-                return 0;
-            }
-
-            @Override
-            public boolean isEmpty() {
-                return false;
-            }
-
-            @Override
-            public boolean contains(Object o) {
-                return false;
-            }
-
-            @NotNull
-            @Override
-            public Iterator<LlmTurn> iterator() {
-                return null;
-            }
-
-            @NotNull
-            @Override
-            public Object[] toArray() {
-                return new Object[0];
-            }
-
-            @NotNull
-            @Override
-            public <T> T[] toArray(@NotNull T[] a) {
-                return null;
-            }
-
-            @Override
-            public boolean add(LlmTurn llmTurn) {
-                return false;
-            }
-
-            @Override
-            public boolean remove(Object o) {
-                return false;
-            }
-
-            @Override
-            public boolean containsAll(@NotNull Collection<?> c) {
-                return false;
-            }
-
-            @Override
-            public boolean addAll(@NotNull Collection<? extends LlmTurn> c) {
-                return false;
-            }
-
-            @Override
-            public boolean addAll(int index, @NotNull Collection<? extends LlmTurn> c) {
-                return false;
-            }
-
-            @Override
-            public boolean removeAll(@NotNull Collection<?> c) {
-                return false;
-            }
-
-            @Override
-            public boolean retainAll(@NotNull Collection<?> c) {
-                return false;
-            }
-
-            @Override
-            public void clear() {
-
-            }
-
-            @Override
-            public LlmTurn get(int index) {
-                return null;
-            }
-
-            @Override
-            public LlmTurn set(int index, LlmTurn element) {
-                return null;
-            }
-
-            @Override
-            public void add(int index, LlmTurn element) {
-
-            }
-
-            @Override
-            public LlmTurn remove(int index) {
-                return null;
-            }
-
-            @Override
-            public int indexOf(Object o) {
-                return 0;
-            }
-
-            @Override
-            public int lastIndexOf(Object o) {
-                return 0;
-            }
-
-            @NotNull
-            @Override
-            public ListIterator<LlmTurn> listIterator() {
-                return null;
-            }
-
-            @NotNull
-            @Override
-            public ListIterator<LlmTurn> listIterator(int index) {
-                return null;
-            }
-
-            @NotNull
-            @Override
-            public List<LlmTurn> subList(int fromIndex, int toIndex) {
-                return null;
-            }
-        };
+        Instant since = clock.instant().minus(RATE_WINDOW);
+        if (messages.countByUserIdAndRoleAndCreatedAtAfter(user.id(), MessageRole.USER, since)
+                >= props.getRateLimitPerHour()) {
+            throw ApiException.rateLimited("Too many assistant messages, try again later");
+        }
+        List<AssistantMessage> recent = new ArrayList<>(messages.findRecent(user.id(), props.getHistorySize()));
+        Collections.reverse(recent); // oldest first
+        List<LlmTurn> history = recent.stream()
+                .map(m -> new LlmTurn(m.getRole(), m.getText()))
+                .toList();
+        save(user, MessageRole.USER, question, null);
+        return history;
     }
 
     /** Step 2: the model's reply, or the rule-based one when the model is not configured or fails. */

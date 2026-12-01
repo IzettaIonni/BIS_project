@@ -57,7 +57,7 @@ class AssistantRepositoriesIT extends DatabaseTest {
         AssistantMessage saved = message(me, MessageRole.ASSISTANT, ReplySource.FALLBACK, T0, "reply");
 
         assertThat(saved.getId()).isNotNull();
-        AssistantMessage loaded = messageRepo.findRecent(me, 1).getFirst();
+        AssistantMessage loaded = messageRepo.findRecent(me, 1).get(0);
         assertThat(loaded.getId()).isEqualTo(saved.getId());
         assertThat(loaded.getUserId()).isEqualTo(me);
         assertThat(loaded.getRole()).isEqualTo(MessageRole.ASSISTANT);
