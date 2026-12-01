@@ -8,9 +8,9 @@ import org.springframework.context.annotation.Configuration;
 @EnableConfigurationProperties(AssistantProperties.class)
 public class AssistantConfig {
 
-    /** No model client is wired yet, so every reply comes from {@link FallbackResponder}. */
+    /** Without an API key the client reports itself as not configured and replies come from {@link FallbackResponder}. */
     @Bean
-    public LlmClient llmClient() {
-        return new NoLlmClient();
+    public LlmClient llmClient(AssistantProperties props) {
+        return new ClaudeLlmClient(props);
     }
 }
