@@ -9,7 +9,7 @@ spring:
   application:
     name: gym-booking-backend
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/gym}
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/gym}
     username: ${DB_USER:gym}
     password: ${DB_PASSWORD:gym}
   jpa:

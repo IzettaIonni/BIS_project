@@ -175,17 +175,17 @@ public class AssistantContextBuilder {
         List<GymClass> attended = classes.findAttendedByClient(clientId, now.minus(ATTENDED_LOOKBACK), now);
         List<GymClass> last = attended.subList(Math.max(0, attended.size() - RECENT_CLASSES), attended.size());
         List<AttendedClass> result = new ArrayList<>();
-        for (GymClass c : last.reversed()) {
-            MetricStats hr = metrics.stats(clientId, MetricType.HEART_RATE, c.getStartTime(), c.endTime());
-            MetricStats kcal = metrics.stats(clientId, MetricType.CALORIES, c.getStartTime(), c.endTime());
-            boolean hasHr = hr.count() > 0;
-            if (!hasHr && kcal.count() == 0) {
-                continue; // no device data for this class
-            }
-            result.add(new AttendedClass(c.getName(), c.getType(), local(c.getStartTime()),
-                    hasHr ? round(hr.avg()) : null, hasHr ? round(hr.max()) : null,
-                    kcal.count() > 0 ? round(kcal.sum()) : null));
-        }
+//        for (GymClass c : last.reversed()) {
+//            MetricStats hr = metrics.stats(clientId, MetricType.HEART_RATE, c.getStartTime(), c.endTime());
+//            MetricStats kcal = metrics.stats(clientId, MetricType.CALORIES, c.getStartTime(), c.endTime());
+//            boolean hasHr = hr.count() > 0;
+//            if (!hasHr && kcal.count() == 0) {
+//                continue; // no device data for this class
+//            }
+//            result.add(new AttendedClass(c.getName(), c.getType(), local(c.getStartTime()),
+//                    hasHr ? round(hr.avg()) : null, hasHr ? round(hr.max()) : null,
+//                    kcal.count() > 0 ? round(kcal.sum()) : null));
+//        }
         return result;
     }
 
