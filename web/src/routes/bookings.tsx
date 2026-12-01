@@ -39,9 +39,25 @@ function FakeQr({ seed }: { seed: string }) {
 }
 
 function Bookings() {
-  const { t, tr, lang, bookings, slots, cancelBooking, confirmBooking, streak } = useApp();
+  const { t, tr, lang, bookings, slots, cancelBooking, confirmBooking, issueQrToken, loading, streak } = useApp();
   const [now, setNow] = useState(() => Date.now());
   const [qr, setQr] = useState<string | null>(null);
+  const [qrToken, setQrToken] = useState<string | null>(null);
+
+  // A fresh single-use token from the backend each time the dialog opens (TTL 60 s).
+  useEffect(() => {
+    setQrToken(null);
+    if (!qr) return;
+    let alive = true;
+    issueQrToken().then((tok) => {
+      if (!alive) return;
+      if (tok) setQrToken(tok);
+      else setQr(null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [qr, issueQrToken]);
 
   useEffect(() => {
     const i = setInterval(() => setNow(Date.now()), 15000);
@@ -53,12 +69,29 @@ function Bookings() {
       const s = slots.find((x) => x.id === b.slotId);
       return s ? [{ b, s }] : [];
     })
-    .sort((a, z) => a.s.start - z.s.start);
+    // upcoming first (soonest on top), then past (most recent on top)
+    .sort((a, z) => {
+      const af = a.s.start >= now, zf = z.s.start >= now;
+      if (af !== zf) return af ? -1 : 1;
+      return af ? a.s.start - z.s.start : z.s.start - a.s.start;
+    });
 
   return (
     <>
       <PageTitle title={t("bookings")} sub={tr("QR check-in opens exactly 1 hour before start and closes at start.")} />
       <div className="space-y-3">
+        {loading && rows.length === 0 && (
+          <div className="space-y-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-20 animate-pulse rounded-xl bg-muted" />
+            ))}
+          </div>
+        )}
+        {!loading && rows.length === 0 && (
+          <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            {tr("No bookings yet — pick a class in the schedule.")}
+          </div>
+        )}
         {rows.map(({ b, s }) => {
           const st: BookingStatus = b.status === "booked" && qrState(s.start, now) === "closed" ? "missed" : b.status;
           const q = qrState(s.start, now);
@@ -106,13 +139,16 @@ function Bookings() {
           <DialogHeader>
             <DialogTitle className="font-display uppercase">{tr("QR Check-in")}</DialogTitle>
           </DialogHeader>
-          {qr && <FakeQr seed={qr} />}
-          <p className="text-center text-xs text-muted-foreground">{tr("Single-use code · show at reception")}</p>
+          {qrToken ? <FakeQr seed={qrToken} /> : <div className="aspect-square animate-pulse rounded-lg bg-muted" />}
+          <p className="text-center text-xs text-muted-foreground">
+            {tr("Single-use code · show at reception")} · 60 s
+          </p>
           <Button
             variant="success"
+            disabled={!qrToken}
             onClick={async () => {
-              if (!qr) return;
-              const ok = await confirmBooking(qr);
+              if (!qr || !qrToken) return;
+              const ok = await confirmBooking(qr, qrToken);
               setQr(null);
               if (ok) {
                 toast.success(`+50 ${tr("XP Earned! Streak extended to")} ${Math.max(1, streak)} ${tr("days")}`);

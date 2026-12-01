@@ -43,6 +43,19 @@ export const translations: Record<string, readonly [string, string]> = {
   "Analyze my weight progress": ["Проанализировать прогресс по весу", "Салмақ бойынша нәтижені талдау"],
   "Suggest back exercise alternatives": ["Предложить альтернативы для спины", "Арқаға балама жаттығулар ұсыну"],
   "Page not found": ["Страница не найдена", "Бет табылмады"], "The page you're looking for doesn't exist or has been moved.": ["Страница не существует или была перемещена.", "Бет жоқ немесе басқа жерге ауыстырылған."], "Go home": ["На главную", "Басты бетке"], "This page didn't load": ["Страница не загрузилась", "Бет жүктелмеді"], "Something went wrong on our end. You can try refreshing or head back home.": ["Произошла ошибка. Обновите страницу или вернитесь на главную.", "Қате орын алды. Бетті жаңартыңыз немесе басты бетке оралыңыз."], "Try again": ["Попробовать снова", "Қайталап көру"],
+  "No bookings yet — pick a class in the schedule.": ["Записей пока нет — выберите занятие в расписании.", "Әзірге жазылым жоқ — кестеден сабақ таңдаңыз."],
+  "Next 7 days": ["Ближайшие 7 дней", "Алдағы 7 күн"],
+  "No classes yet": ["Занятий пока нет", "Әзірге сабақ жоқ"],
+  "Too many questions, try again later": ["Слишком много вопросов, попробуйте позже", "Сұрақ тым көп, кейінірек көріңіз"],
+  "Answered by Claude": ["Ответ Claude", "Claude жауабы"],
+  "Quick answer (AI offline)": ["Быстрый ответ (ИИ недоступен)", "Жылдам жауап (ЖИ қолжетімсіз)"],
+  "Visits left": ["Осталось визитов", "Қалған келу саны"],
+  "Unlimited": ["Безлимит", "Шексіз"],
+  "Valid until": ["Действует до", "Дейін жарамды"],
+  "No active membership": ["Нет активного абонемента", "Белсенді абонемент жоқ"],
+  "Heart rate from your device": ["Пульс с вашего устройства", "Құрылғыдағы жүрек соғысы"],
+  "Average per day, bpm": ["Среднее за день, уд/мин", "Күндік орташа, соққы/мин"],
+  "No device data yet": ["Данных с устройства пока нет", "Құрылғы деректері әзірге жоқ"]
 };
 
 export function translate(source: string, lang: Language): string {

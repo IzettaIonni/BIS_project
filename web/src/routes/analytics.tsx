@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
@@ -6,6 +6,7 @@ import { PageTitle } from "@/components/AppShell";
 import { useApp } from "@/lib/app-store";
 import { MUSCLES, exMuscle } from "@/lib/mock";
 import { pageHead } from "@/lib/head";
+import { api, type ApiMetric } from "@/lib/api";
 
 export const Route = createFileRoute("/analytics")({
   head: pageHead("Analytics", "Muscle distribution and performance progress charts."),
@@ -84,6 +85,7 @@ function Analytics() {
           </div>
         }
       />
+      <DeviceHeartRate />
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="panel p-5 lg:col-span-2">
           <h2 className="mb-2 text-lg">{tr("Muscle distribution")}</h2>
@@ -143,5 +145,52 @@ function Analytics() {
         </div>
       </div>
     </>
+  );
+}
+
+function DeviceHeartRate() {
+  const { tr } = useApp();
+  const [points, setPoints] = useState<{ day: string; bpm: number }[] | null>(null);
+
+  useEffect(() => {
+    const to = new Date();
+    const from = new Date(to.getTime() - 7 * 86_400_000);
+    const q = `type=HEART_RATE&from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`;
+    api<ApiMetric[]>(`/users/me/metrics?${q}`)
+      .then((list) => {
+        const byDay = new Map<string, number[]>();
+        for (const m of list) {
+          const day = new Date(m.recordedAt).toLocaleDateString(undefined, { day: "2-digit", month: "2-digit" });
+          byDay.set(day, [...(byDay.get(day) ?? []), m.value]);
+        }
+        setPoints(
+          [...byDay.entries()].map(([day, v]) => ({ day, bpm: Math.round(v.reduce((a, b) => a + b, 0) / v.length) })),
+        );
+      })
+      .catch(() => setPoints([]));
+  }, []);
+
+  return (
+    <div className="panel mb-4 p-5">
+      <div className="mb-1 font-display uppercase">{tr("Heart rate from your device")}</div>
+      <div className="mb-3 text-xs text-muted-foreground">{tr("Average per day, bpm")}</div>
+      {points === null ? (
+        <div className="h-48 animate-pulse rounded-lg bg-muted" />
+      ) : points.length === 0 ? (
+        <div className="text-sm text-muted-foreground">{tr("No device data yet")}</div>
+      ) : (
+        <div className="h-48">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={points}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+              <XAxis dataKey="day" stroke="var(--color-muted-foreground)" fontSize={12} />
+              <YAxis stroke="var(--color-muted-foreground)" fontSize={12} domain={["dataMin - 5", "dataMax + 5"]} />
+              <Tooltip contentStyle={{ background: "var(--color-card)", border: "1px solid var(--color-border)" }} />
+              <Line type="monotone" dataKey="bpm" stroke="var(--color-primary)" strokeWidth={2} dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </div>
   );
 }

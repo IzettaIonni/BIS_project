@@ -247,6 +247,12 @@ type Store = {
   t: (k: TKey) => string;
   tr: (source: string) => string;
   user: SessionUser | null;
+  /** true until the first schedule/bookings load after sign-in finishes */
+  loading: boolean;
+  /** current membership from the backend, null when none */
+  membershipInfo: MembershipInfo | null;
+  /** one-time QR token for check-in (POST /access/qr-token) */
+  issueQrToken: () => Promise<string | null>;
   /** true once the stored session (if any) has been checked against the backend */
   authReady: boolean;
   users: StoredUser[];
@@ -268,7 +274,7 @@ type Store = {
   bookings: Booking[];
   book: (slotId: string) => Promise<boolean>;
   cancelBooking: (id: string) => Promise<void>;
-  confirmBooking: (id: string) => Promise<boolean>;
+  confirmBooking: (id: string, token: string) => Promise<boolean>;
   adminSetBookingStatus: (bookingId: string, status: BookingStatus) => void;
   adminSetUserRole: (userId: string, role: Role) => void;
   adminSetUserMembership: (userId: string, membership: "Active" | "Expired") => void;
@@ -284,6 +290,8 @@ type Store = {
   completedWorkouts: CompletedWorkoutSession[];
   updateWorkoutComment: (workoutId: string, comment: string) => void;
 };
+
+export type MembershipInfo = { plan: string; status: string; visitsLeft: number | null; endDate: string };
 
 const Ctx = createContext<Store | null>(null);
 
@@ -331,6 +339,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<ApiUser | null>(null);
   const [authReady, setAuthReady] = useState(() => !hasSession());
   const [membership, setMembership] = useState<"Active" | "Expired">("Expired");
+  const [membershipInfo, setMembershipInfo] = useState<MembershipInfo | null>(null);
+  const [loading, setLoading] = useState(false);
   const [users, setUsers] = useState<StoredUser[]>([]);
   const [slots, setSlotsState] = useState<Slot[]>([]);
   const [allBookings, setAllBookings] = useState<Booking[]>([]);
@@ -409,16 +419,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const loadAll = useCallback(
     async (u: ApiUser) => {
+      setLoading(true);
       try {
         await loadSchedule();
       } catch (e) {
         toast.error(errorText(e));
+      } finally {
+        setLoading(false);
       }
       try {
         const ms = await api<ApiMembership[]>("/users/me/memberships");
-        setMembership(ms.some((m) => m.status === "ACTIVE") ? "Active" : "Expired");
+        const current = ms.find((m) => m.status === "ACTIVE") ?? ms.find((m) => m.status === "FROZEN") ?? null;
+        setMembership(current?.status === "ACTIVE" ? "Active" : "Expired");
+        setMembershipInfo(
+          current && {
+            plan: current.plan?.name ?? "—",
+            status: current.status,
+            visitsLeft: current.visitsLeft,
+            endDate: current.endDate,
+          },
+        );
       } catch {
         setMembership("Expired");
+        setMembershipInfo(null);
       }
       if (u.role === "ADMIN") {
         try {
@@ -507,6 +530,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setTokens(null);
     setMe(null);
     setUsers([]);
+    setMembershipInfo(null);
     setSlotsState([]);
     setAllBookings([]);
   }, []);
@@ -633,14 +657,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Real flow: the client gets a one-time QR token (POST /access/qr-token, role CLIENT) and
   // reception scans it (POST /access/check-in, role STAFF). The demo button does both steps;
   // the scan step only succeeds when the backend lets this account act as a scanner.
+  const issueQrToken = useCallback(async (): Promise<string | null> => {
+    try {
+      const qr = await api<{ token: string }>("/access/qr-token", { method: "POST" });
+      return qr.token;
+    } catch (e) {
+      toast.error(errorText(e));
+      return null;
+    }
+  }, []);
+
   const confirmBooking = useCallback(
-    async (id: string): Promise<boolean> => {
+    async (id: string, token: string): Promise<boolean> => {
       if (!uid) return false;
       try {
-        const qr = await api<{ token: string }>("/access/qr-token", { method: "POST" });
         const result = await api<CheckInResult>("/access/check-in", {
           method: "POST",
-          json: { token: qr.token, gate: "web-demo" },
+          json: { token, gate: "web-demo" },
         });
         if (result.decision !== "GRANTED") {
           toast.error(result.reason ?? "DENIED");
@@ -651,7 +684,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return true;
       } catch (e) {
         if (e instanceof ApiError && e.status === 403) {
-          toast.error("QR получен. Отсканировать его может только ресепшен (staff@gym.kz).");
+          toast.info("Этот QR сканирует ресепшен (роль STAFF, staff@gym.kz). Покажите код на входе.");
         } else {
           toast.error(errorText(e));
         }
@@ -805,6 +838,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     t: (k) => dict[k][idx[lang]] ?? dict[k][0],
     tr: (source) => translate(source, lang),
     user,
+    loading,
+    membershipInfo,
+    issueQrToken,
     authReady,
     users,
     userProfile: activeUserRecord?.profile ?? null,

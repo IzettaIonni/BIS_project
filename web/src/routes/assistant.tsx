@@ -17,7 +17,7 @@ export const Route = createFileRoute("/assistant")({
   component: Assistant,
 });
 
-const chips = ["Build a 3-day split", "Analyze my weight progress", "Suggest back exercise alternatives"];
+const defaultChips = ["Build a 3-day split", "Analyze my weight progress", "Suggest back exercise alternatives"];
 
 function detectPromptLang(text: string, uiLang: Lang): Lang {
   if (/[әіңғүұқөһ]/i.test(text)) return "KZ";
@@ -86,7 +86,8 @@ function buildDynamicReply(
 
 function Assistant() {
   const { t, tr, lang, completedWorkouts, userProfile, exercises } = useApp();
-  const [msgs, setMsgs] = useState<{ me: boolean; text: string }[]>([]);
+  const [msgs, setMsgs] = useState<{ me: boolean; text: string; source?: "LLM" | "FALLBACK" }[]>([]);
+  const [chips, setChips] = useState<string[]>(defaultChips);
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -116,7 +117,12 @@ function Assistant() {
   // History from the backend (newest first in the API, shown oldest first).
   useEffect(() => {
     api<ApiAssistantMessage[]>("/assistant/messages?limit=20")
-      .then((list) => setMsgs(list.slice().reverse().map((m) => ({ me: m.role === "USER", text: m.text }))))
+      .then((list) =>
+        setMsgs(list.slice().reverse().map((m) => ({ me: m.role === "USER", text: m.text, source: m.source }))),
+      )
+      .catch(() => undefined);
+    api<string[]>("/assistant/suggestions")
+      .then((s) => s.length > 0 && setChips(s.slice(0, 4)))
       .catch(() => undefined);
   }, []);
 
@@ -131,7 +137,7 @@ function Assistant() {
         method: "POST",
         json: { text: trimmed.slice(0, 1000) },
       });
-      setMsgs((m) => [...m, { me: false, text: res.reply.text }]);
+      setMsgs((m) => [...m, { me: false, text: res.reply.text, source: res.source }]);
     } catch (e) {
       if (e instanceof ApiError && e.code === "RATE_LIMITED") {
         toast.error(tr("Too many questions, try again later"));
@@ -167,6 +173,11 @@ function Assistant() {
               )}
             >
               {m.text}
+              {!m.me && m.source && (
+                <div className="mt-2 text-[10px] uppercase tracking-wide text-muted-foreground">
+                  {m.source === "LLM" ? tr("Answered by Claude") : tr("Quick answer (AI offline)")}
+                </div>
+              )}
               {!m.me && (
                 <div className="mt-3">
                   <Button

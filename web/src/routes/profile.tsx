@@ -17,7 +17,7 @@ export const Route = createFileRoute("/profile")({
 const sel = "h-9 w-full rounded-md border border-input bg-muted px-3 text-sm disabled:opacity-60";
 
 function Profile() {
-  const { t, tr, user, userProfile, updateProfile, lang, logout, streak, level } = useApp();
+  const { t, tr, user, userProfile, updateProfile, lang, logout, streak, level, membershipInfo } = useApp();
   const nav = useNavigate();
   const [edit, setEdit] = useState(false);
   const [f, setF] = useState<{
@@ -69,6 +69,26 @@ function Profile() {
           <Flame className="text-primary" />
           {streak} {t("streak")}
         </div>
+      </div>
+      <div className="panel mb-4 grid gap-4 p-6 sm:grid-cols-3">
+        {membershipInfo ? (
+          <>
+            <div>
+              <div className="text-xs uppercase text-muted-foreground">{tr("Membership")}</div>
+              <div className="font-display text-xl">{membershipInfo.plan}</div>
+            </div>
+            <div>
+              <div className="text-xs uppercase text-muted-foreground">{tr("Visits left")}</div>
+              <div className="font-display text-xl">{membershipInfo.visitsLeft ?? tr("Unlimited")}</div>
+            </div>
+            <div>
+              <div className="text-xs uppercase text-muted-foreground">{tr("Valid until")}</div>
+              <div className="font-display text-xl">{new Date(membershipInfo.endDate).toLocaleDateString()}</div>
+            </div>
+          </>
+        ) : (
+          <div className="text-sm text-muted-foreground">{tr("No active membership")}</div>
+        )}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="panel space-y-3 p-6">

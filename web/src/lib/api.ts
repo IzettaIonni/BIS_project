@@ -26,7 +26,14 @@ export type ApiBooking = {
   bookedAt: string;
   checkedInAt?: string | null;
 };
-export type ApiMembership = { id: number; status: "ACTIVE" | "EXPIRED" | "FROZEN"; visitsLeft: number | null; endDate: string };
+export type ApiMembership = {
+  id: number;
+  status: "ACTIVE" | "EXPIRED" | "FROZEN";
+  visitsLeft: number | null;
+  endDate: string;
+  plan?: { name: string };
+};
+export type ApiMetric = { type: "HEART_RATE" | "STEPS" | "CALORIES"; value: number; unit?: string; recordedAt: string };
 export type Page<T> = { items: T[]; total: number };
 export type ApiAssistantMessage = { id: number; role: "USER" | "ASSISTANT"; text: string; source?: "LLM" | "FALLBACK"; createdAt: string };
 export type CheckInResult = { decision: "GRANTED" | "DENIED"; reason?: string };
@@ -61,7 +68,15 @@ export function setTokens(t: Tokens | null) {
 
 export const hasSession = () => tokens !== null;
 
-async function refresh(): Promise<boolean> {
+// One refresh at a time: a refresh token is single-use, so two parallel refreshes
+// (e.g. React StrictMode double effects) would make the backend revoke the session.
+let refreshing: Promise<boolean> | null = null;
+function refresh(): Promise<boolean> {
+  if (!refreshing) refreshing = doRefresh().finally(() => (refreshing = null));
+  return refreshing;
+}
+
+async function doRefresh(): Promise<boolean> {
   if (!tokens) return false;
   const res = await fetch(`${BASE}/auth/refresh`, {
     method: "POST",
