@@ -6,6 +6,16 @@ server:
 spring:
   application:
     name: gym-booking-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/gym}
+    username: ${DB_USER:gym}
+    password: ${DB_PASSWORD:gym}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    locations: classpath:db/migration
   web:
     locale: en
     locale-resolver: fixed
