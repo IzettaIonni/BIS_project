@@ -5,8 +5,9 @@ import java.util.Optional;
 
 import kz.gymbooking.domain.Device;
 import kz.gymbooking.domain.DeviceStatus;
+import org.springframework.data.repository.Repository;
 
-public interface DeviceRepository {
+public interface DeviceRepository extends Repository<Device, Long> {
 
     Optional<Device> findById(Long id);
 
