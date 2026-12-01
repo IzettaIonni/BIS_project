@@ -11,7 +11,6 @@ import kz.gymbooking.dto.MuscleGroupResponse;
 import kz.gymbooking.dto.TrainingChartPoint;
 import kz.gymbooking.error.ApiException;
 import kz.gymbooking.repository.TrainingRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -46,8 +45,7 @@ public class TrainingController {
         LocalDate end = to == null ? LocalDate.now(ZoneOffset.UTC) : to;
         LocalDate start = from == null ? end.minusDays(27) : from;
         if (start.isAfter(end)) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT,
-                    "VALIDATION_FAILED", "'from' must be on or before 'to'");
+            throw ApiException.validation("from", "'from' must be on or before 'to'");
         }
 
         return training.findDemoChart(start.atStartOfDay(ZoneOffset.UTC).toOffsetDateTime(),

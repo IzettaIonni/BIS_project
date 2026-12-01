@@ -1,101 +1,75 @@
 package kz.gymbooking.repository;
 
-import java.time.OffsetDateTime;
-import java.util.ArrayList;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import kz.gymbooking.dto.BookingStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Repository;
+import kz.gymbooking.domain.Booking;
+import kz.gymbooking.domain.BookingStatus;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
 
-@Repository
-public class BookingRepository {
+public interface BookingRepository extends Repository<Booking, Long> {
 
-    private static final RowMapper<Booking> ROW_MAPPER = (rs, rowNum) -> new Booking(
-            rs.getLong("id"),
-            rs.getLong("user_id"),
-            rs.getLong("class_id"),
-            rs.getString("status"),
-            rs.getObject("booked_at", OffsetDateTime.class),
-            rs.getObject("cancelled_at", OffsetDateTime.class),
-            rs.getObject("checked_in_at", OffsetDateTime.class),
-            rs.getObject("qr_identifier", UUID.class));
+    Optional<Booking> findById(Long id);
 
-    private final JdbcTemplate jdbc;
+    Booking save(Booking booking);
 
-    public BookingRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    /** Counts bookings in status BOOKED or ATTENDED. */
+    @Query("select count(b) from Booking b where b.classId = :classId "
+            + "and b.status in (kz.gymbooking.domain.BookingStatus.BOOKED, kz.gymbooking.domain.BookingStatus.ATTENDED)")
+    long countActiveByClassId(@Param("classId") Long classId);
+
+    @Query("select b from Booking b where b.clientId = :clientId and b.classId = :classId "
+            + "and b.status = kz.gymbooking.domain.BookingStatus.BOOKED")
+    Optional<Booking> findActiveByClientIdAndClassId(@Param("clientId") Long clientId,
+                                                     @Param("classId") Long classId);
+
+    Optional<Booking> findByClientIdAndIdempotencyKey(Long clientId, UUID idempotencyKey);
+
+    @Query("select b from Booking b where b.classId = :classId order by b.id")
+    List<Booking> findByClassId(@Param("classId") Long classId);
+
+    @Query("select b from Booking b where b.classId = :classId and b.status = :status order by b.id")
+    List<Booking> findByClassIdAndStatus(@Param("classId") Long classId, @Param("status") BookingStatus status);
+
+    @Query(value = "select b from Booking b, GymClass c where c.id = b.classId and b.clientId = :clientId "
+            + "and (:status is null or b.status = :status) "
+            + "and (:timeMode = 0 or (:timeMode = 1 and c.startTime > :now) "
+            + "or (:timeMode = 2 and c.startTime <= :now)) "
+            + "order by c.startTime, b.id",
+            countQuery = "select count(b) from Booking b, GymClass c where c.id = b.classId and b.clientId = :clientId "
+                    + "and (:status is null or b.status = :status) "
+                    + "and (:timeMode = 0 or (:timeMode = 1 and c.startTime > :now) "
+                    + "or (:timeMode = 2 and c.startTime <= :now))")
+    org.springframework.data.domain.Page<Booking> searchByClientPage(@Param("clientId") Long clientId,
+                                                                     @Param("status") BookingStatus status,
+                                                                     @Param("timeMode") int timeMode,
+                                                                     @Param("now") Instant now, Pageable pageable);
+
+    /**
+     * Ordered by class start time. upcoming true means the class starts after now, false means it started at or
+     * before now, null means no time filter.
+     */
+    default Page<Booking> searchByClient(Long clientId, BookingStatus status, Boolean upcoming, Instant now,
+                                         int limit, int offset) {
+        return OffsetLimit.toPage(searchByClientPage(clientId, status, upcoming == null ? 0 : upcoming ? 1 : 2, now,
+                OffsetLimit.of(limit, offset)));
     }
 
-    public Optional<Booking> findById(long id) {
-        return jdbc.query("SELECT * FROM bookings WHERE id = ?", ROW_MAPPER, id).stream().findFirst();
-    }
+    /** BOOKED bookings of the client whose class starts in [from, to), ordered by class start time. */
+    @Query("select b from Booking b, GymClass c where c.id = b.classId and b.clientId = :clientId "
+            + "and b.status = kz.gymbooking.domain.BookingStatus.BOOKED "
+            + "and c.startTime >= :from and c.startTime < :to order by c.startTime, b.id")
+    List<Booking> findBookedByClientWithClassStartBetween(@Param("clientId") Long clientId,
+                                                          @Param("from") Instant from, @Param("to") Instant to);
 
-    public Optional<Booking> findByIdempotencyKey(long userId, UUID key) {
-        return jdbc.query("""
-                SELECT * FROM bookings WHERE user_id = ? AND idempotency_key = ?
-                """, ROW_MAPPER, userId, key).stream().findFirst();
-    }
-
-    public boolean hasActiveBooking(long userId, long classId) {
-        Boolean exists = jdbc.queryForObject("""
-                SELECT EXISTS (
-                    SELECT 1 FROM bookings WHERE user_id = ? AND class_id = ? AND status = 'BOOKED'
-                )
-                """, Boolean.class, userId, classId);
-        return Boolean.TRUE.equals(exists);
-    }
-
-    public long create(long userId, long classId, UUID idempotencyKey) {
-        return jdbc.queryForObject("""
-                INSERT INTO bookings (user_id, class_id, idempotency_key, status)
-                VALUES (?, ?, ?, 'BOOKED')
-                RETURNING id
-                """, Long.class, userId, classId, idempotencyKey);
-    }
-
-    public boolean cancel(long bookingId) {
-        return jdbc.update("""
-                UPDATE bookings SET status = 'CANCELLED', cancelled_at = CURRENT_TIMESTAMP
-                WHERE id = ? AND status = 'BOOKED'
-                """, bookingId) == 1;
-    }
-
-    public List<String> listForClass(long classId) {
-        return jdbc.query("""
-                SELECT id, user_id, status FROM bookings
-                WHERE class_id = ? ORDER BY booked_at
-                """, (rs, rowNum) -> "#" + rs.getLong("id") + " client #" + rs.getLong("user_id")
-                + ", " + rs.getString("status") + "\n", classId);
-    }
-
-    public List<String> listForUser(long userId, BookingStatus status, Boolean upcoming, int limit, int offset) {
-        StringBuilder sql = new StringBuilder("""
-                SELECT b.id, b.status, b.booked_at, c.name, c.start_time
-                FROM bookings b JOIN classes c ON c.id = b.class_id
-                WHERE b.user_id = ?
-                """);
-        List<Object> args = new ArrayList<>();
-        args.add(userId);
-        if (status != null) {
-            sql.append(" AND b.status = ?");
-            args.add(status.name());
-        }
-        if (Boolean.TRUE.equals(upcoming)) {
-            sql.append(" AND c.start_time > CURRENT_TIMESTAMP");
-        }
-        sql.append(" ORDER BY c.start_time LIMIT ? OFFSET ?");
-        args.add(limit);
-        args.add(offset);
-        return jdbc.query(sql.toString(), (rs, rowNum) -> "#" + rs.getLong("id") + " "
-                + rs.getString("name") + ", " + rs.getObject("start_time", OffsetDateTime.class)
-                + ", " + rs.getString("status") + "\n", args.toArray());
-    }
-
-    public record Booking(long id, long userId, long classId, String status, OffsetDateTime bookedAt,
-                          OffsetDateTime cancelledAt, OffsetDateTime checkedInAt, UUID qrIdentifier) {
-    }
+    /** Bookings of any status whose class starts in [from, to), ordered by class start time. */
+    @Query("select b from Booking b, GymClass c where c.id = b.classId and b.clientId = :clientId "
+            + "and c.startTime >= :from and c.startTime < :to order by c.startTime, b.id")
+    List<Booking> findByClientIdAndClassStartBetween(@Param("clientId") Long clientId,
+                                                     @Param("from") Instant from, @Param("to") Instant to);
 }

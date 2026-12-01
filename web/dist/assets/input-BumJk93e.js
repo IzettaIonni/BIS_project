@@ -1,1 +1,0 @@
-import{r as t,j as a,a as e}from"./index-CpSJAcqq.js";const n=t.forwardRef(({className:r,...o},s)=>a.jsx("input",{ref:s,className:e("h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:border-primary",r),...o}));n.displayName="Input";export{n as I};
