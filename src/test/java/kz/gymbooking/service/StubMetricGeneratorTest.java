@@ -128,4 +128,21 @@ class StubMetricGeneratorTest {
                 .contains(Instant.parse("2030-01-10T07:35:00Z"), Instant.parse("2030-01-10T07:55:00Z"))
                 .doesNotContain(Instant.parse("2030-01-10T07:30:00Z"));
     }
+
+    @Test
+    void overlappingClasses_noDuplicateInstants() {
+        Instant start = Instant.parse("2030-01-10T07:00:00Z");
+        Instant from = Instant.parse("2030-01-10T05:00:00Z");
+        Instant to = Instant.parse("2030-01-10T10:00:00Z");
+        List<GymClass> classes = List.of(clazz(start, 60), clazz(start, 60), clazz(start.plusSeconds(1800), 60));
+        List<Metric> result = generator.generate(device(), from, to, classes, ZONE);
+
+        Set<String> seen = new HashSet<>();
+        assertThat(result).allSatisfy(m ->
+                assertThat(seen.add(m.getType() + "@" + m.getRecordedAt())).as("duplicate %s", m).isTrue());
+        // union of 07:00..09:00 at 5-minute steps = 24 instants
+        assertThat(of(result, MetricType.HEART_RATE).stream()
+                .filter(m -> m.getRecordedAt().isBefore(Instant.parse("2030-01-10T08:30:00Z"))
+                        && !m.getRecordedAt().isBefore(start))).hasSize(18);
+    }
 }

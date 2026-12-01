@@ -6,7 +6,9 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.random.RandomGenerator;
 
 import kz.gymbooking.domain.Device;
@@ -48,9 +50,10 @@ public class StubMetricGenerator {
             result.add(metric(device, MetricType.CALORIES,
                     night ? random.nextInt(20, 61) : random.nextInt(20, 151), "kcal", hour));
         }
+        Set<Instant> emitted = new HashSet<>();
         for (GymClass c : attended) {
             for (Instant t = c.getStartTime(); t.isBefore(c.endTime()); t = t.plus(CLASS_STEP)) {
-                if (!t.isAfter(from) || t.isAfter(to)) {
+                if (!t.isAfter(from) || t.isAfter(to) || !emitted.add(t)) {
                     continue;
                 }
                 result.add(metric(device, MetricType.HEART_RATE, random.nextInt(110, 166), "bpm", t));
