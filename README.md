@@ -34,7 +34,28 @@ API работает с JSON согласно контракту, ошибки �
 
 Ошибки: все ответы с ошибкой — `application/problem+json`. Коды из контракта плюс один дополнительный, `INTERNAL_ERROR` (500, непредвиденная ошибка сервера; в контракте такого кода нет). Ответы 404/405/415 от самого фреймворка тоже приходят в этом формате (404 — `NOT_FOUND`, 405 и 415 — `VALIDATION_FAILED`).
 
-Приложение пока нельзя запустить через `spring-boot:run`: реализаций репозиториев ещё нет (ждём SQL-схему).
+### Локальный запуск
+
+Нужен Docker (для PostgreSQL; для тестов он тоже обязателен: они поднимают PostgreSQL через Testcontainers).
+
+```
+docker compose up -d
+mvn spring-boot:run
+```
+
+По умолчанию активен профиль `dev`: Flyway создаёт схему (`db/migration`) и один раз заливает демо-данные (`db/seed/R__seed.sql`, повторный запуск ничего не дублирует). Подключение к БД задаётся переменными `DB_URL`, `DB_USER`, `DB_PASSWORD` (по умолчанию `jdbc:postgresql://localhost:5432/gym`, `gym`, `gym`, как в `docker-compose.yml`).
+
+Логины демо-данных (пароль у всех один, только для разработки: `password123`):
+
+| Email | Роль |
+|---|---|
+| admin@gym.kz | ADMIN |
+| staff@gym.kz | STAFF |
+| trainer1@gym.kz, trainer2@gym.kz | TRAINER |
+| client@gym.kz | CLIENT (демо-клиент: активный абонемент, история записей и посещений, подключённое устройство с метриками за 14 дней) |
+| client2@gym.kz, client3@gym.kz | CLIENT |
+
+Без демо-данных (только схема): `mvn spring-boot:run -Dspring-boot.run.profiles=prod` (или `--spring.profiles.active=prod` для jar). В таком режиме задайте `APP_JWT_SECRET`, `DB_URL`, `DB_USER`, `DB_PASSWORD`.
 
 адрес локального апи: http://localhost:8080/api/v1/
 
