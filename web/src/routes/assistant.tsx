@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { PageTitle } from "@/components/AppShell";
 import { useApp, type Lang } from "@/lib/app-store";
 import { exName } from "@/lib/mock";
+import { translate } from "@/lib/localization";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 import { api, ApiError, errorText, type ApiAssistantMessage } from "@/lib/api";

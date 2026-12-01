@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: gym
       POSTGRES_PASSWORD: gym
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - gym-db-data:/var/lib/postgresql/data
 

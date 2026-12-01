@@ -220,6 +220,7 @@ function Workouts() {
   const blocker = useBlocker({
     shouldBlockFn: () => Boolean(isRunning),
     enableBeforeUnload: false,
+    withResolver: true,
   });
 
   const handleFinishConfirmed = () => {
@@ -439,8 +440,8 @@ function Workouts() {
             <AlertDialogDescription>{tr("Active workouts are logged live.")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => blocker.reset()}>{tr("Cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => blocker.proceed()}>{tr("Close")}</AlertDialogAction>
+            <AlertDialogCancel onClick={() => blocker.reset?.()}>{tr("Cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => blocker.proceed?.()}>{tr("Close")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

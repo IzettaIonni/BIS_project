@@ -266,7 +266,7 @@ type Store = {
   setExercises: (next: Exercise[] | ((prev: Exercise[]) => Exercise[])) => void;
   allBookings: Booking[];
   bookings: Booking[];
-  book: (slotId: string) => Promise<void>;
+  book: (slotId: string) => Promise<boolean>;
   cancelBooking: (id: string) => Promise<void>;
   confirmBooking: (id: string) => Promise<boolean>;
   adminSetBookingStatus: (bookingId: string, status: BookingStatus) => void;
@@ -599,8 +599,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const book = useCallback(
-    async (slotId: string) => {
-      if (!uid) return;
+    async (slotId: string): Promise<boolean> => {
+      if (!uid) return false;
       try {
         await api<ApiBooking>("/bookings", {
           method: "POST",
@@ -608,8 +608,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           json: { classId: Number(slotId) },
         });
         await loadSchedule();
+        return true;
       } catch (e) {
         toast.error(errorText(e));
+        return false;
       }
     },
     [uid, loadSchedule],
