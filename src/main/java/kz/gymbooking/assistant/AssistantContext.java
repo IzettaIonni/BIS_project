@@ -46,7 +46,10 @@ public record AssistantContext(
     public record ScheduledClass(String name, String type, LocalDateTime start, String trainer, int freeSpots) {
     }
 
-    /** Device data over [start, end) of the class; a value is null when there is no data for it. */
+    /**
+     * Device data over [start, end) of the class; a value is null when there is no data for it. Classes with no
+     * data at all are left out.
+     */
     public record AttendedClass(String name, String type, LocalDateTime start, Integer avgHeartRate,
                                 Integer maxHeartRate, Integer calories) {
     }
@@ -121,16 +124,11 @@ public record AssistantContext(
             for (AttendedClass c : recentClasses) {
                 sb.append("- ").append(format(c.start())).append(' ').append(clean(c.name()))
                         .append(" (").append(clean(c.type())).append("): ");
-                if (c.avgHeartRate() == null && c.calories() == null) {
-                    sb.append("нет данных");
-                } else {
-                    if (c.avgHeartRate() != null) {
-                        sb.append("пульс ср. ").append(c.avgHeartRate())
-                                .append(", макс. ").append(c.maxHeartRate());
-                    }
-                    if (c.calories() != null) {
-                        sb.append(c.avgHeartRate() != null ? ", " : "").append("калории ").append(c.calories());
-                    }
+                if (c.avgHeartRate() != null) {
+                    sb.append("пульс ср. ").append(c.avgHeartRate()).append(", макс. ").append(c.maxHeartRate());
+                }
+                if (c.calories() != null) {
+                    sb.append(c.avgHeartRate() != null ? ", " : "").append("калории ").append(c.calories());
                 }
                 sb.append('\n');
             }

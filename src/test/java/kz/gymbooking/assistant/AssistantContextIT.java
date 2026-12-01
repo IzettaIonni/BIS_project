@@ -159,7 +159,7 @@ class AssistantContextIT extends DatabaseTest {
     }
 
     /** Client with a membership, visits, a mix of past bookings with heart-rate data and one upcoming booking. */
-    private void seedClient() {
+    private GymClass seedClient() {
         membership(client, 7);
         visit(client, now.minus(1, ChronoUnit.DAYS));
         visit(client, now.minus(2, ChronoUnit.DAYS));
@@ -177,6 +177,7 @@ class AssistantContextIT extends DatabaseTest {
         booking(client, boxing, BookingStatus.NO_SHOW);
         GymClass yoga2 = gymClass("Slow Yoga", "yoga", "Hall A", now.minus(6, ChronoUnit.DAYS), 10);
         booking(client, yoga2, BookingStatus.CANCELLED);
+        return yoga;
     }
 
     // ---- tests
@@ -184,6 +185,9 @@ class AssistantContextIT extends DatabaseTest {
     @Test
     void client_contextHasMembershipVisitsBookingsScheduleAndClassStats() {
         seedClient();
+        // attended, but no device data: left out of the class stats
+        GymClass silent = gymClass("Silent Yoga", "yoga", "Hall A", now.minus(4, ChronoUnit.DAYS), 10);
+        booking(client, silent, BookingStatus.ATTENDED);
         GymClass pilates = gymClass("Evening Pilates", "pilates", "Hall B", now.plus(1, ChronoUnit.DAYS), 12);
         booking(client, pilates, BookingStatus.BOOKED);
         GymClass spin = gymClass("Open Spin", "cycling", "Hall C", now.plus(2, ChronoUnit.DAYS), 8);
@@ -198,7 +202,7 @@ class AssistantContextIT extends DatabaseTest {
         assertThat(ctx.visits().perWeek()).containsExactly(2, 1, 0, 0, 0);
         assertThat(ctx.bookingsByType()).containsExactlyInAnyOrder(
                 new AssistantContext.TypeStats("boxing", 0, 1, 0),
-                new AssistantContext.TypeStats("yoga", 1, 0, 1));
+                new AssistantContext.TypeStats("yoga", 2, 0, 1));
         assertThat(ctx.upcomingBookings()).extracting(AssistantContext.UpcomingBooking::name)
                 .containsExactly("Evening Pilates");
         assertThat(ctx.schedule()).extracting(AssistantContext.ScheduledClass::name)
@@ -221,12 +225,13 @@ class AssistantContextIT extends DatabaseTest {
                 .contains("пульс ср. 135")
                 .contains("макс. 150")
                 .doesNotContain("Far Future Yoga")
+                .doesNotContain("Silent Yoga")
                 .doesNotContain("199");
     }
 
     @Test
     void context_excludesOtherUsersAndPersonalData() {
-        seedClient();
+        GymClass ownYoga = seedClient();
         User other = user("bolat@example.com", "Bolat Other", Role.CLIENT);
         membership(other, 99);
         visit(other, now.minus(1, ChronoUnit.HOURS));
@@ -236,6 +241,9 @@ class AssistantContextIT extends DatabaseTest {
         metrics(other, MetricType.HEART_RATE, "bpm", secret.getStartTime(), 177);
         GymClass shared = gymClass("Shared Spin", "cycling", "Hall C", now.plus(3, ChronoUnit.DAYS), 5);
         booking(other, shared, BookingStatus.BOOKED);
+        // the other client's device data inside the caller's attended class window must not count
+        metrics(other, MetricType.HEART_RATE, "bpm", ownYoga.getStartTime().plus(10, ChronoUnit.MINUTES), 188);
+        metrics(other, MetricType.CALORIES, "kcal", ownYoga.getStartTime().plus(10, ChronoUnit.MINUTES), 999);
 
         AssistantContext ctx = builder.build(new AuthUser(client.getId(), Role.CLIENT));
         String text = ctx.toPromptText();
@@ -249,12 +257,18 @@ class AssistantContextIT extends DatabaseTest {
             assertThat(c.name()).isEqualTo("Shared Spin");
             assertThat(c.freeSpots()).isEqualTo(4);
         });
+        assertThat(ctx.recentClasses()).singleElement().satisfies(c -> {
+            assertThat(c.name()).isEqualTo("Power Yoga");
+            assertThat(c.avgHeartRate()).isEqualTo(135);
+            assertThat(c.maxHeartRate()).isEqualTo(150);
+            assertThat(c.calories()).isEqualTo(250);
+        });
         assertThat(text)
                 .doesNotContain("Aruzhan").doesNotContain("Bekova").doesNotContain("aruzhan@example.com")
                 .doesNotContain(client.getPhone())
                 .doesNotContain("Bolat").doesNotContain("bolat@example.com")
                 .doesNotContain("Secret Boxing").doesNotContain("kickboxing")
-                .doesNotContain("99").doesNotContain("177");
+                .doesNotContain("99").doesNotContain("177").doesNotContain("188");
     }
 
     @Test
