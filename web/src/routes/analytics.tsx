@@ -1,0 +1,147 @@
+import { useMemo, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Button } from "@/components/ui/button";
+import { PageTitle } from "@/components/AppShell";
+import { useApp } from "@/lib/app-store";
+import { MUSCLES, exMuscle } from "@/lib/mock";
+import { pageHead } from "@/lib/head";
+
+export const Route = createFileRoute("/analytics")({
+  head: pageHead("Analytics", "Muscle distribution and performance progress charts."),
+  component: Analytics,
+});
+
+const ranges = { "7 Days": 7, "30 Days": 30, "All Time": null } as const;
+const colors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
+
+function Analytics() {
+  const { t, tr, completedWorkouts, exercises } = useApp();
+  const [r, setR] = useState<keyof typeof ranges>("30 Days");
+  const [metric, setMetric] = useState<"weight" | "reps" | "sets">("weight");
+  const [ex, setEx] = useState<string>(exercises[0]?.id ?? "e1");
+
+  const filteredWorkouts = useMemo(() => {
+    const days = ranges[r];
+    if (days === null) return [...completedWorkouts].sort((a, b) => a.finishedAt - b.finishedAt);
+    const cutoff = Date.now() - days * 86_400_000;
+    return completedWorkouts
+      .filter((w) => w.finishedAt >= cutoff)
+      .sort((a, b) => a.finishedAt - b.finishedAt);
+  }, [completedWorkouts, r]);
+
+  const pie = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const m of MUSCLES) counts.set(m, 0);
+    for (const w of filteredWorkouts) {
+      for (const row of w.rows) {
+        const m = exMuscle(row.exId, exercises);
+        if (!m) continue;
+        const doneCount = row.done.filter(Boolean).length;
+        const activeSets = doneCount > 0 ? doneCount : row.sets;
+        counts.set(m, (counts.get(m) ?? 0) + Math.max(1, activeSets));
+      }
+    }
+    return MUSCLES.map((m) => ({ name: tr(m), value: counts.get(m) ?? 0 }));
+  }, [filteredWorkouts, exercises, tr]);
+
+  const total = pie.reduce((a, b) => a + b.value, 0);
+
+  const line = useMemo(() => {
+    const pts: { date: string; value: number }[] = [];
+    for (const w of filteredWorkouts) {
+      const matching = w.rows.filter((row) => row.exId === ex);
+      if (matching.length === 0) continue;
+      let val = 0;
+      if (metric === "weight") {
+        val = Math.max(...matching.map((row) => row.weight));
+      } else if (metric === "reps") {
+        val = Math.max(...matching.map((row) => row.reps));
+      } else {
+        val = matching.reduce((sum, row) => {
+          const doneCount = row.done.filter(Boolean).length;
+          return sum + (doneCount > 0 ? doneCount : row.sets);
+        }, 0);
+      }
+      const d = new Date(w.finishedAt);
+      pts.push({ date: `${d.getDate()}.${d.getMonth() + 1}`, value: +val.toFixed(1) });
+    }
+    return pts;
+  }, [filteredWorkouts, ex, metric]);
+
+  return (
+    <>
+      <PageTitle
+        title={t("analytics")}
+        sub={tr("Only completed workouts count.")}
+        right={
+          <div className="flex flex-wrap gap-2">
+            {(Object.keys(ranges) as (keyof typeof ranges)[]).map((k) => (
+              <Button key={k} size="sm" variant="chip" data-active={r === k} onClick={() => setR(k)}>
+                {tr(k)}
+              </Button>
+            ))}
+          </div>
+        }
+      />
+      <div className="grid gap-4 lg:grid-cols-5">
+        <div className="panel p-5 lg:col-span-2">
+          <h2 className="mb-2 text-lg">{tr("Muscle distribution")}</h2>
+          <div className="h-64">
+            <ResponsiveContainer>
+              <PieChart>
+                <Pie nameKey="name" data={pie} dataKey="value" innerRadius={55} outerRadius={95} paddingAngle={3} stroke="none">
+                  {pie.map((_, i) => (
+                    <Cell key={i} fill={colors[i]} />
+                  ))}
+                </Pie>
+                <Tooltip contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            {pie.map((p, i) => (
+              <div key={p.name} className="flex items-center gap-2">
+                <span className="size-3 rounded-sm" style={{ background: colors[i] }} />
+                {p.name}
+                <span className="ml-auto text-muted-foreground">{total > 0 ? `${Math.round((p.value / total) * 100)}%` : "0%"}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="panel p-5 lg:col-span-3">
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <h2 className="mr-auto text-lg">{tr("Performance")}</h2>
+            {(["weight", "reps", "sets"] as const).map((m) => (
+              <Button key={m} size="sm" variant="chip" data-active={metric === m} onClick={() => setMetric(m)}>
+                {tr(m === "weight" ? "Weight (kg)" : m)}
+              </Button>
+            ))}
+            <select
+              value={ex}
+              onChange={(e) => setEx(e.target.value)}
+              className="h-8 rounded-md border border-input bg-muted px-2 text-sm"
+            >
+              {exercises.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {tr(e.name)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="h-72">
+            <ResponsiveContainer>
+              <LineChart data={line}>
+                <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+                <XAxis dataKey="date" stroke="var(--muted-foreground)" fontSize={12} />
+                <YAxis stroke="var(--muted-foreground)" fontSize={12} />
+                <Tooltip contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
+                <Line name={tr(metric)} type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={3} dot={{ fill: "var(--primary)" }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
