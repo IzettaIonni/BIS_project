@@ -56,7 +56,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/auth/register", "/auth/login", "/auth/refresh")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/trainers", "/trainers/*", "/classes", "/classes/*",
-                                "/membership-plans", "/device-providers").permitAll()
+                                "/membership-plans", "/device-providers", "/muscle-groups", "/exercises",
+                                "/demo/training-chart").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o
                         .authenticationEntryPoint(entryPoint)

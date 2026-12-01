@@ -132,3 +132,52 @@ BEGIN
 
     END IF;
 END $$;
+
+-- Demo data for GET /demo/training-chart (team's training module): one user with a month of workouts.
+INSERT INTO users (email, password_hash, full_name, role, created_at)
+SELECT 'demo-chart@gym.local', '$2a$10$taz6cJqkTFnPh4hvFICC7.KoGY7Fla4QaP/Cljo9xLWLdoKrAUP.u', 'Demo Chart User', 'CLIENT', now()
+WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = 'demo-chart@gym.local');
+
+INSERT INTO workout_sessions (user_id, started_at, duration_min, status, completed_at, notes)
+SELECT u.id, s.started_at, s.duration_min, 'COMPLETED', s.started_at + s.duration_min * INTERVAL '1 minute', 'Demo chart data'
+FROM users u
+CROSS JOIN (VALUES
+    ((CURRENT_DATE - 28 + TIME '08:00') AT TIME ZONE 'UTC', 55),
+    ((CURRENT_DATE - 21 + TIME '18:00') AT TIME ZONE 'UTC', 60),
+    ((CURRENT_DATE - 14 + TIME '08:00') AT TIME ZONE 'UTC', 50),
+    ((CURRENT_DATE - 7 + TIME '18:00') AT TIME ZONE 'UTC', 65),
+    ((CURRENT_DATE - 3 + TIME '08:00') AT TIME ZONE 'UTC', 45),
+    ((CURRENT_DATE - 1 + TIME '18:00') AT TIME ZONE 'UTC', 55),
+    ((CURRENT_DATE + TIME '08:00') AT TIME ZONE 'UTC', 60)
+) AS s(started_at, duration_min)
+WHERE u.email = 'demo-chart@gym.local'
+ON CONFLICT (user_id, started_at) DO NOTHING;
+
+INSERT INTO workout_exercises (workout_id, exercise_id, sets_count, reps_per_set, weight_kg)
+SELECT w.id, e.id, s.sets_count, s.reps_per_set, s.weight_kg
+FROM (VALUES
+    (CURRENT_DATE - 28 + TIME '08:00', 'Bench Press', 4, 8, 50.00),
+    (CURRENT_DATE - 28 + TIME '08:00', 'Lat Pulldown', 3, 10, 40.00),
+    (CURRENT_DATE - 28 + TIME '08:00', 'Squat', 4, 8, 60.00),
+    (CURRENT_DATE - 21 + TIME '18:00', 'Push-Up', 3, 12, 0.00),
+    (CURRENT_DATE - 21 + TIME '18:00', 'Shoulder Press', 3, 10, 20.00),
+    (CURRENT_DATE - 21 + TIME '18:00', 'Biceps Curl', 3, 12, 10.00),
+    (CURRENT_DATE - 14 + TIME '08:00', 'Squat', 4, 10, 65.00),
+    (CURRENT_DATE - 14 + TIME '08:00', 'Lat Pulldown', 4, 10, 42.50),
+    (CURRENT_DATE - 14 + TIME '08:00', 'Bench Press', 4, 8, 52.50),
+    (CURRENT_DATE - 7 + TIME '18:00', 'Shoulder Press', 4, 8, 22.50),
+    (CURRENT_DATE - 7 + TIME '18:00', 'Push-Up', 4, 12, 0.00),
+    (CURRENT_DATE - 7 + TIME '18:00', 'Biceps Curl', 3, 12, 12.50),
+    (CURRENT_DATE - 3 + TIME '08:00', 'Bench Press', 4, 8, 55.00),
+    (CURRENT_DATE - 3 + TIME '08:00', 'Lat Pulldown', 3, 10, 45.00),
+    (CURRENT_DATE - 3 + TIME '08:00', 'Squat', 4, 8, 70.00),
+    (CURRENT_DATE - 1 + TIME '18:00', 'Shoulder Press', 4, 10, 22.50),
+    (CURRENT_DATE - 1 + TIME '18:00', 'Biceps Curl', 4, 12, 12.50),
+    (CURRENT_DATE + TIME '08:00', 'Push-Up', 4, 15, 0.00),
+    (CURRENT_DATE + TIME '08:00', 'Squat', 4, 10, 70.00),
+    (CURRENT_DATE + TIME '08:00', 'Bench Press', 4, 8, 55.00)
+) AS s(workout_time, exercise_name, sets_count, reps_per_set, weight_kg)
+JOIN users u ON u.email = 'demo-chart@gym.local'
+JOIN workout_sessions w ON w.user_id = u.id AND w.started_at = s.workout_time AT TIME ZONE 'UTC'
+JOIN exercises e ON e.name = s.exercise_name
+ON CONFLICT (workout_id, exercise_id) DO NOTHING;
