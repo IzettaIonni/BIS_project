@@ -1,141 +1,178 @@
-# Gym Booking Backend
+# Gym Booking
 
-Бэкенд проекта. Стек: Spring Boot 4, Java 21, Maven, Angular.
+Система для фитнес-зала: расписание групповых занятий, запись на них, абонементы, вход в зал по QR-коду, данные с фитнес-устройств, каталог упражнений и ИИ-ассистент на базе Claude.
 
-API работает с JSON согласно контракту, ошибки возвращаются как `application/problem+json`.
+Проект состоит из двух частей:
 
-Структура (слои):
+- **бэкенд**: Spring Boot 4, Java 17+, PostgreSQL, Flyway;
+- **фронтенд** (`web/`): React 18, TanStack Router, Vite, Tailwind.
 
-- `controller` — эндпоинты, тонкий слой над сервисами
-- `service` — бизнес-логика (расписание, записи, абонементы, доступ по QR, устройства)
-- `repository` — интерфейсы доступа к данным
-- `domain` — сущности и enum'ы
-- `dto` — тела запросов и ответов из контракта
-- `security` — JWT, роли, разбор токенов
-- `job` — плановые задачи (завершение прошедших занятий, истечение абонементов)
-- `error` — ошибки и их вывод в формате problem+json
+## Возможности
 
-## Аутентификация
-
-- `POST /auth/register` или `POST /auth/login` возвращает пару токенов: access-токен (JWT, живёт 15 минут) передаётся в заголовке `Authorization: Bearer <token>`.
-- `POST /auth/refresh` меняет refresh-токен на новую пару (ротация, refresh живёт 30 дней, старый становится недействительным).
-- `POST /auth/logout` отзывает все refresh-токены пользователя.
-- Пароль при регистрации: от 8 до 72 символов (и не более 72 байт в UTF-8, ограничение BCrypt).
-- Роли: `CLIENT`, `TRAINER`, `STAFF`, `ADMIN`; доступ к эндпоинтам зависит от роли.
-
-## Запуск и тесты
-
-Тесты: `mvn test`. Интеграционные тесты (`*IT`) поднимают Spring-контекст с замоканными репозиториями и фиксированными часами; плановые задачи в них отключены (`app.jobs.enabled=false`).
-
-Настройки:
-
-- `APP_JWT_SECRET` — секрет подписи JWT (не менее 32 байт). В продакшене обязательно задать; значение по умолчанию в `application.yml` годится только для разработки.
-- `app.time-zone` — часовой пояс зала (по умолчанию `Asia/Almaty`): от него зависят «сегодня» для абонементов и их истечение.
-
-Ошибки: все ответы с ошибкой — `application/problem+json`. Коды из контракта плюс один дополнительный, `INTERNAL_ERROR` (500, непредвиденная ошибка сервера; в контракте такого кода нет). Ответы 404/405/415 от самого фреймворка тоже приходят в этом формате (404 — `NOT_FOUND`, 405 и 415 — `VALIDATION_FAILED`).
-
-### Локальный запуск
-
-Нужен Docker (для PostgreSQL; для тестов он тоже обязателен: они поднимают PostgreSQL через Testcontainers).
-
-```
-docker compose up -d
-mvn spring-boot:run
-```
-
-По умолчанию активен профиль `dev`: Flyway создаёт схему (`db/migration`) и один раз заливает демо-данные (`db/seed/R__seed.sql`, повторный запуск ничего не дублирует). Подключение к БД задаётся переменными `DB_URL`, `DB_USER`, `DB_PASSWORD` (по умолчанию `jdbc:postgresql://localhost:5432/gym`, `gym`, `gym`, как в `docker-compose.yml`).
-
-Логины демо-данных (пароль у всех один, только для разработки: `password123`):
-
-| Email | Роль |
+| Область | Что умеет |
 |---|---|
-| admin@gym.kz | ADMIN |
-| staff@gym.kz | STAFF |
-| trainer1@gym.kz, trainer2@gym.kz | TRAINER |
-| client@gym.kz | CLIENT (демо-клиент: активный абонемент, история записей и посещений, подключённое устройство с метриками за 14 дней) |
-| client2@gym.kz, client3@gym.kz | CLIENT |
+| Аккаунт | Регистрация и вход, JWT (access на 15 мин, refresh на 30 дней с ротацией), профиль, роли `CLIENT` / `TRAINER` / `STAFF` / `ADMIN` |
+| Расписание | Занятия на неделю, фильтры по тренеру, типу и наличию мест; создание, правка и отмена занятий персоналом |
+| Записи | Запись на занятие и её отмена, «мои записи», список записавшихся на занятие |
+| Абонементы | Тарифы, покупка, статус и остаток посещений; истекают автоматически |
+| Вход по QR | Клиент получает одноразовый QR-токен (живёт 60 с), персонал проверяет его на входе (`GRANTED` / `DENIED` с причиной), есть журнал посещений |
+| Устройства | Подключение фитнес-трекеров, синхронизация, метрики (пульс, шаги, калории), график пульса во фронтенде |
+| Тренировки | Группы мышц, каталог упражнений, недельный график нагрузки по группам мышц (схема тренировок и геймификации: очки, серии, бейджи) |
+| ИИ-ассистент | Отвечает на вопросы о занятиях, записях и метриках пользователя. Без ключа API отвечает из данных пользователя без модели |
+| Админка | Список пользователей и смена роли |
 
-Без демо-данных (только схема): `mvn spring-boot:run -Dspring-boot.run.profiles=prod` (или `--spring.profiles.active=prod` для jar). В таком режиме задайте `APP_JWT_SECRET`, `DB_URL`, `DB_USER`, `DB_PASSWORD`.
+Пока работают только на фронтенде (хранятся в `localStorage`): конструктор тренировок, XP и бейджи, уровень и цель в профиле. Таблицы для них в базе уже есть, к API они ещё не подключены.
 
-адрес локального апи: http://localhost:8080/api/v1/
+## Как запустить
 
-контракт апи лежит в ресурсах проекта по адресу src/main/resources/static
-заготовка по фронтэнду пока не функционирует, но находится в процессе написания
-
-## API
-
-Базовый адрес: `http://localhost:8080/api/v1`
-
-| Метод | Путь | Что делает | Успешный ответ |
-|---|---|---|---|
-| POST | /auth/register | Регистрация клиента | 201 |
-| POST | /auth/login | Вход по email и паролю | 200 |
-| POST | /auth/refresh | Новая пара токенов по refresh-токену | 200 |
-| POST | /auth/logout | Выход | 204 |
-| GET | /users/me | Мой профиль | 200 |
-| PATCH | /users/me | Изменить имя / телефон | 200 |
-| GET | /users | Список пользователей (role, q, limit, offset) | 200 |
-| PATCH | /users/{userId}/role | Сменить роль пользователя | 200 |
-| GET | /trainers | Список тренеров (specialization, limit, offset) | 200 |
-| POST | /trainers | Сделать пользователя тренером | 201 |
-| GET | /trainers/{trainerId} | Тренер по id | 200 |
-| PATCH | /trainers/{trainerId} | Изменить тренера | 200 |
-| GET | /classes | Расписание (from, to, trainerId, type, onlyAvailable, limit, offset) | 200 |
-| POST | /classes | Создать занятие | 201 |
-| GET | /classes/{classId} | Занятие по id | 200 |
-| PATCH | /classes/{classId} | Изменить занятие | 200 |
-| POST | /classes/{classId}/cancel | Отменить занятие | 200 |
-| GET | /classes/{classId}/bookings | Записи на занятие | 200 |
-| POST | /bookings | Записаться на занятие | 201 |
-| GET | /users/me/bookings | Мои записи (status, upcoming, limit, offset) | 200 |
-| GET | /bookings/{bookingId} | Запись по id | 200 |
-| POST | /bookings/{bookingId}/cancel | Отменить запись | 200 |
-| GET | /membership-plans | Тарифы абонементов | 200 |
-| POST | /memberships | Купить абонемент | 201 |
-| GET | /users/me/memberships | Мои абонементы | 200 |
-| POST | /access/qr-token | QR-токен для входа (живёт 60 сек) | 200 |
-| POST | /access/check-in | Проверка QR на входе (GRANTED / DENIED) | 200 |
-| GET | /access/visits | Журнал посещений (userId, from, to, limit, offset) | 200 |
-| GET | /device-providers | Поддерживаемые устройства | 200 |
-| GET | /users/me/devices | Мои устройства | 200 |
-| POST | /users/me/devices | Подключить устройство | 201 |
-| DELETE | /users/me/devices/{deviceId} | Отключить устройство | 204 |
-| POST | /users/me/devices/{deviceId}/sync | Синхронизировать устройство | 200 |
-| GET | /users/me/metrics | Мои метрики (type, from, to, bookingId) | 200 |
-
-## Ассистент
-
-Чат-ассистент отвечает на вопросы о занятиях, бронированиях и метриках пользователя. Ответы формирует модель Claude (Anthropic API).
-
-- Ключ задаётся переменной окружения `ANTHROPIC_API_KEY` (`app.assistant.api-key`). Ключ не логируется, не возвращается в ответах и не попадает в тексты ошибок. Не коммитьте его.
-- Модель переключается в `app.assistant.model` (по умолчанию `claude-opus-5-5`); также настраиваются `max-tokens`, `effort` (по умолчанию `low`), `timeout` (20s), `max-retries` (1) и `base-url`.
-- Без ключа, при ошибке сети, таймауте, отказе модели или пустом ответе ассистент не падает: ответ строится из данных пользователя без модели (запасной ответ). Отказы модели дополнительно обрабатываются на стороне сервера Anthropic (`fallbacks: "default"`).
-- Лимиты: в запрос уходит последние `history-size` (10) сообщений диалога; не более `rate-limit-per-hour` (20) вопросов в час на пользователя.
-
-## Frontend
-
-## Фронтенд (`web/`)
-
-React + TanStack Router + Vite + Tailwind. Ходит в бэкенд через dev-прокси (`/api` → `http://localhost:8080`), поэтому CORS не нужен.
+Понадобятся Docker, JDK 17 или 21, Maven и Node.js 18+.
 
 ```bash
-brew install node          # один раз, если Node.js не установлен
-cd web
-npm install
-npm run dev                # http://localhost:5173
+brew install maven node   # если ещё не установлены
 ```
 
-Бэкенд должен быть запущен (см. выше). Вход: `client@gym.kz` или `admin@gym.kz`, пароль `password123`.
-
-Что подключено к API: вход и регистрация (токены + refresh), профиль (имя), расписание `/classes`, запись и отмена `/bookings`, мои записи, абонемент, QR (`/access/qr-token` + `/access/check-in`), ИИ-ассистент `/assistant/messages`, список пользователей и смена роли для админа.
-
-Что пока локально (в `localStorage`, в бэкенде этого нет): упражнения, планы и тренировки, геймификация (XP, бейджи), уровень и цель в профиле, создание слотов и удаление пользователей в админке.
-
-QR: клиент получает токен, но «сканировать» его может только роль STAFF (`staff@gym.kz`), поэтому демо-кнопка под клиентом покажет подсказку.
-
-Если порт 5432 занят локальным PostgreSQL, поднимите базу на другом порту:
+**1. База данных** (PostgreSQL 17 в Docker). По умолчанию бэкенд ждёт её на порту **5433**, чтобы не мешать локальному PostgreSQL на 5432:
 
 ```bash
 DB_PORT=5433 docker compose up -d
-DB_URL=jdbc:postgresql://localhost:5433/gym mvn spring-boot:run
 ```
+
+**2. Бэкенд** запускается на http://localhost:8080/api/v1:
+
+```bash
+mvn spring-boot:run
+```
+
+При первом запуске Flyway создаёт схему (`db/migration`) и заливает демо-данные (`db/seed`).
+
+Чтобы включить ИИ-ассистента, перед запуском задайте ключ: `export ANTHROPIC_API_KEY=...`. Без ключа ассистент тоже работает, но отвечает по заготовленной логике.
+
+**3. Фронтенд** запускается на http://localhost:5173:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Vite проксирует `/api` на `localhost:8080`, поэтому настраивать CORS не нужно.
+
+**4. Вход.** У всех демо-аккаунтов пароль `password123` (только для разработки):
+
+| Email | Роль |
+|---|---|
+| client@gym.kz | CLIENT: активный абонемент, история записей, устройство с метриками за 14 дней |
+| client2@gym.kz, client3@gym.kz | CLIENT |
+| trainer1@gym.kz, trainer2@gym.kz | TRAINER |
+| staff@gym.kz | STAFF: может проверять QR на входе |
+| admin@gym.kz | ADMIN |
+
+### Тесты
+
+```bash
+mvn test
+```
+
+Тесты поднимают PostgreSQL через Testcontainers, поэтому Docker должен быть запущен. Сборку фронтенда с проверкой типов делает `npm run build` в `web/`.
+
+### Настройки (переменные окружения)
+
+| Переменная | По умолчанию | Назначение |
+|---|---|---|
+| `DB_URL` | `jdbc:postgresql://localhost:5433/gym` | Адрес БД |
+| `DB_USER` / `DB_PASSWORD` | `gym` / `gym` | Доступ к БД, как в `docker-compose.yml` |
+| `DB_PORT` | `5432` | Внешний порт контейнера в `docker-compose.yml` |
+| `APP_JWT_SECRET` | dev-значение | Секрет подписи JWT, не меньше 32 байт; в продакшене обязателен |
+| `ANTHROPIC_API_KEY` | пусто | Ключ Claude для ассистента; не коммитьте его |
+
+Профиль `dev` включён по умолчанию и заливает демо-данные. Профиль `prod` создаёт только схему: `mvn spring-boot:run -Dspring-boot.run.profiles=prod`.
+
+Часовой пояс зала задаёт `app.time-zone` (по умолчанию `Asia/Almaty`); от него зависит, какой день считается «сегодня» для абонементов.
+
+## Структура проекта
+
+```
+.
+├── src/main/java/kz/gymbooking/   бэкенд
+│   ├── controller/   REST-эндпоинты, тонкий слой над сервисами
+│   ├── service/      бизнес-логика: расписание, записи, абонементы, QR-доступ, устройства
+│   ├── assistant/    ИИ-ассистент: сбор контекста, клиент Claude, запасные ответы, лимиты
+│   ├── repository/   доступ к данным (Spring Data JPA; тренировки на JdbcTemplate)
+│   ├── domain/       JPA-сущности и enum'ы
+│   ├── dto/          тела запросов и ответов из контракта
+│   ├── security/     JWT, роли, правила доступа
+│   ├── job/          плановые задачи: завершение прошедших занятий, истечение абонементов
+│   ├── error/        ошибки в формате application/problem+json
+│   └── config/       часы приложения (Clock)
+├── src/main/resources/
+│   ├── application.yml
+│   ├── db/migration/            Flyway: V1 — основная схема, V2 — тренировки и геймификация
+│   ├── db/seed/R__seed.sql      демо-данные (только профиль dev)
+│   └── static/gym-booking-api.yaml   OpenAPI-контракт
+├── src/test/                    тесты: юнит, интеграционные (*IT), на реальной БД (Testcontainers)
+├── web/                         фронтенд (React + Vite)
+│   ├── src/routes/              страницы: schedule, bookings, workouts, analytics, assistant, profile, admin, login
+│   ├── src/lib/api.ts           клиент API: токены, авто-refresh, ошибки
+│   ├── src/lib/app-store.tsx    состояние приложения и вызовы бэкенда
+│   └── src/components/          оболочка приложения и UI-компоненты
+├── frontend/                    старая заготовка на Angular (не используется)
+├── docs/                        требования, UI-потоки, диаграммы
+└── docker-compose.yml           PostgreSQL для разработки
+```
+
+## API
+
+Базовый адрес: `http://localhost:8080/api/v1`. Полный контракт: [`gym-booking-api.yaml`](src/main/resources/static/gym-booking-api.yaml).
+
+Все ошибки возвращаются как `application/problem+json` с полем `code`, например `VALIDATION_FAILED`, `NOT_FOUND` или `INTERNAL_ERROR`.
+
+| Метод | Путь | Что делает |
+|---|---|---|
+| POST | /auth/register, /auth/login | Регистрация и вход, возвращают пару токенов |
+| POST | /auth/refresh, /auth/logout | Обновление токенов и выход |
+| GET, PATCH | /users/me | Мой профиль |
+| GET | /users | Список пользователей (для админа) |
+| PATCH | /users/{id}/role | Смена роли |
+| GET, POST, PATCH | /trainers, /trainers/{id} | Тренеры |
+| GET, POST, PATCH | /classes, /classes/{id} | Расписание и занятия |
+| POST | /classes/{id}/cancel | Отмена занятия |
+| GET | /classes/{id}/bookings | Записи на занятие |
+| POST | /bookings | Запись на занятие |
+| POST | /bookings/{id}/cancel | Отмена записи |
+| GET | /users/me/bookings, /bookings/{id} | Мои записи |
+| GET | /membership-plans | Тарифы |
+| POST | /memberships | Покупка абонемента |
+| GET | /users/me/memberships | Мои абонементы |
+| POST | /access/qr-token | QR-токен для входа (CLIENT) |
+| POST | /access/check-in | Проверка QR на входе (STAFF) |
+| GET | /access/visits | Журнал посещений |
+| GET | /device-providers | Поддерживаемые устройства |
+| GET, POST, DELETE | /users/me/devices[/{id}] | Мои устройства |
+| POST | /users/me/devices/{id}/sync | Синхронизация устройства |
+| GET | /users/me/metrics | Метрики (type, from, to, bookingId) |
+| GET | /muscle-groups, /exercises | Группы мышц и каталог упражнений (без входа) |
+| GET | /demo/training-chart | Демо-график нагрузки по группам мышц (interval, from, to) |
+| GET, POST | /assistant/messages | История чата и вопрос ассистенту |
+| GET | /assistant/suggestions | Подсказки вопросов |
+
+## ИИ-ассистент
+
+Ассистент работает на модели Claude через официальный Java SDK Anthropic. В контекст модели попадают только данные самого пользователя: его записи, абонемент и метрики. Имя, email, телефон и данные других пользователей туда не передаются.
+
+Настройки лежат в `app.assistant.*`:
+
+| Параметр | По умолчанию |
+|---|---|
+| `model` | `claude-opus-5-5` |
+| `effort` | `low` |
+| `timeout` | 20 с |
+| `history-size` | 10 сообщений |
+| `rate-limit-per-hour` | 20 вопросов на пользователя |
+
+Если ключа нет, сеть недоступна или модель отказала, ассистент отвечает запасным ответом, собранным из данных пользователя. Такие ответы помечены `source: FALLBACK`.
+
+## Документация
+
+- [`docs/01_requirements_and_rules.md`](docs/01_requirements_and_rules.md) — требования и бизнес-правила
+- [`docs/02_ui_flows.md`](docs/02_ui_flows.md) — пользовательские сценарии
+- [`docs/03_diagrams.md`](docs/03_diagrams.md) — диаграммы
