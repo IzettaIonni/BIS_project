@@ -38,6 +38,10 @@ public class ApiException extends RuntimeException {
                 "Request failed validation", List.of(new FieldErrorItem(field, message)));
     }
 
+    public static ApiException rateLimited(String title) {
+        return new ApiException(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.RATE_LIMITED, title);
+    }
+
     public HttpStatus getStatus() {
         return status;
     }

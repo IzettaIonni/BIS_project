@@ -33,6 +33,8 @@ tags:
     description: QR entry to the gym
   - name: Devices
     description: Fitness gadgets (stub provider)
+  - name: Assistant
+    description: AI assistant that answers questions about the caller's own gym data
 
 paths:
   # ───────────────────────── Auth ─────────────────────────
@@ -690,6 +692,63 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Metric' }
 
+  # ───────────────────────── Assistant ─────────────────────────
+  /assistant/messages:
+    post:
+      operationId: sendAssistantMessage
+      tags: [Assistant]
+      summary: Ask the assistant
+      description: |
+        Any authenticated role. The question (1..1000 characters after trimming) and the reply are both stored.
+        The assistant sees only the caller's own data and the public schedule, never the caller's name, email or
+        phone. When the language model is not configured or fails, a short rule-based reply is returned with
+        `source = FALLBACK`. At most 20 questions per user per rolling hour.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssistantMessageRequest' }
+      responses:
+        '200':
+          description: Reply
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistantReply' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }   # blank or longer than 1000 characters
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    get:
+      operationId: listAssistantMessages
+      tags: [Assistant]
+      summary: My conversation with the assistant, newest first
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AssistantMessage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }   # limit outside 1..100
+
+  /assistant/suggestions:
+    get:
+      operationId: listAssistantSuggestions
+      tags: [Assistant]
+      summary: Quick questions to offer in the chat (static, in Russian)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: string, example: 'Сколько визитов у меня осталось?' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -758,6 +817,11 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    TooManyRequests:
+      description: Rate limit exceeded (`RATE_LIMITED`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
 
   schemas:
     # ── common ──
@@ -784,6 +848,8 @@ components:
             - MEMBERSHIP_OVERLAP
             - ALREADY_EXISTS
             - INVALID_STATE
+            - RATE_LIMITED
+            - INTERNAL_ERROR
           example: CLASS_FULL
         title: { type: string, example: Class is full }
         detail: { type: string }
@@ -1115,3 +1181,38 @@ components:
         value: { type: number, example: 132 }
         unit: { type: string, example: bpm }
         recordedAt: { type: string, format: date-time }
+
+    # ── assistant ──
+    AssistantMessageRequest:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 1000, example: 'Сколько визитов у меня осталось?' }
+
+    MessageRole:
+      type: string
+      enum: [USER, ASSISTANT]
+
+    ReplySource:
+      type: string
+      enum: [LLM, FALLBACK]
+      description: LLM — answered by the language model; FALLBACK — rule-based reply (model not configured or failed)
+
+    AssistantMessage:
+      type: object
+      required: [id, role, text, createdAt]
+      properties:
+        id: { type: integer }
+        role: { $ref: '#/components/schemas/MessageRole' }
+        text: { type: string }
+        source:
+          $ref: '#/components/schemas/ReplySource'
+          description: ASSISTANT messages only; omitted for USER messages
+        createdAt: { type: string, format: date-time }
+
+    AssistantReply:
+      type: object
+      required: [reply, source]
+      properties:
+        reply: { $ref: '#/components/schemas/AssistantMessage' }
+        source: { $ref: '#/components/schemas/ReplySource' }

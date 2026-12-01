@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.random.RandomGenerator;
 import java.util.SplittableRandom;
 
+import kz.gymbooking.domain.AssistantMessage;
 import kz.gymbooking.domain.Booking;
 import kz.gymbooking.domain.Device;
 import kz.gymbooking.domain.GymClass;
@@ -113,6 +114,7 @@ public abstract class IntegrationTest {
         when(visits.save(any(Visit.class))).thenAnswer(i -> withId(i.getArgument(0)));
         when(devices.save(any(Device.class))).thenAnswer(i -> withId(i.getArgument(0)));
         when(refreshTokens.save(any(RefreshToken.class))).thenAnswer(i -> withId(i.getArgument(0)));
+        when(assistantMessages.save(any(AssistantMessage.class))).thenAnswer(i -> withId(i.getArgument(0)));
         when(usedNonces.markUsed(any(), any())).thenReturn(true);
         when(refreshTokens.revokeIfActive(any())).thenReturn(true);
         when(metrics.saveAll(any())).thenAnswer(i -> {

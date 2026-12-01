@@ -37,3 +37,13 @@ app:
     qr-ttl: 60s
   jobs:
     enabled: true
+  assistant:
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: claude-opus-5-5
+    max-tokens: 1024
+    effort: low
+    timeout: 20s
+    max-retries: 1
+    history-size: 10
+    rate-limit-per-hour: 20
+    base-url: https://api.anthropic.com

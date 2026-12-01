@@ -15,5 +15,6 @@ public enum ErrorCode {
     MEMBERSHIP_OVERLAP,
     ALREADY_EXISTS,
     INVALID_STATE,
+    RATE_LIMITED,
     INTERNAL_ERROR
 }
