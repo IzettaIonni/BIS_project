@@ -21,6 +21,7 @@ import kz.gymbooking.domain.Role;
 import kz.gymbooking.domain.Trainer;
 import kz.gymbooking.domain.User;
 import kz.gymbooking.domain.Visit;
+import kz.gymbooking.repository.AssistantMessageRepository;
 import kz.gymbooking.repository.BookingRepository;
 import kz.gymbooking.repository.DeviceRepository;
 import kz.gymbooking.repository.GymClassRepository;
@@ -88,6 +89,7 @@ public abstract class IntegrationTest {
     @MockitoBean protected MetricRepository metrics;
     @MockitoBean protected RefreshTokenRepository refreshTokens;
     @MockitoBean protected UsedQrNonceRepository usedNonces;
+    @MockitoBean protected AssistantMessageRepository assistantMessages;
 
     @Autowired protected WebApplicationContext ctx;
     @Autowired protected MutableClock clock;
