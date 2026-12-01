@@ -3,6 +3,7 @@ package kz.gymbooking.service;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 
 import kz.gymbooking.domain.Booking;
@@ -39,15 +40,17 @@ public class DeviceService {
     private final GymClassRepository classes;
     private final StubMetricGenerator generator;
     private final Clock clock;
+    private final ZoneId zone;
 
     public DeviceService(DeviceRepository devices, MetricRepository metrics, BookingRepository bookings,
-                         GymClassRepository classes, StubMetricGenerator generator, Clock clock) {
+                         GymClassRepository classes, StubMetricGenerator generator, Clock clock, ZoneId zone) {
         this.devices = devices;
         this.metrics = metrics;
         this.bookings = bookings;
         this.classes = classes;
         this.generator = generator;
         this.clock = clock;
+        this.zone = zone;
     }
 
     public List<DeviceProviderResponse> providers() {
@@ -98,7 +101,9 @@ public class DeviceService {
         }
         Instant from = last == null ? now.minus(FIRST_SYNC_WINDOW)
                 : last.isBefore(now.minus(MAX_SYNC_WINDOW)) ? now.minus(MAX_SYNC_WINDOW) : last;
-        List<Metric> generated = generator.generate(d, from, now);
+        // Classes starting in [from - 4h, now): a class that began just before `from` may still end inside the window.
+        List<GymClass> attended = classes.findAttendedByClient(user.id(), from.minus(Duration.ofHours(4)), now);
+        List<Metric> generated = generator.generate(d, from, now, attended, zone);
         metrics.saveAll(generated);
         d.setLastSyncAt(now);
         devices.save(d);
