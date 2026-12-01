@@ -22,6 +22,7 @@ import kz.gymbooking.security.TokenService.IssuedTokens;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
@@ -48,6 +49,7 @@ public class AuthService {
         this.clock = clock;
     }
 
+    @Transactional
     public TokenPairResponse register(RegisterRequest req) {
         if (req.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
             throw ApiException.validation("password", "must be at most 72 bytes");
@@ -65,6 +67,7 @@ public class AuthService {
         return pair(users.save(user));
     }
 
+    @Transactional
     public TokenPairResponse login(LoginRequest req) {
         User user = users.findByEmailIgnoreCase(req.email())
                 .filter(u -> passwordEncoder.matches(req.password(), u.getPasswordHash()))
@@ -72,6 +75,7 @@ public class AuthService {
         return pair(user);
     }
 
+    @Transactional
     public TokenPairResponse refresh(RefreshRequest req) {
         Instant now = clock.instant();
         RefreshToken stored = refreshTokens.findByTokenHash(tokenService.hash(req.refreshToken()))
@@ -85,6 +89,7 @@ public class AuthService {
         return pair(user);
     }
 
+    @Transactional
     public void logout(AuthUser auth) {
         refreshTokens.revokeAllByUserId(auth.id());
     }

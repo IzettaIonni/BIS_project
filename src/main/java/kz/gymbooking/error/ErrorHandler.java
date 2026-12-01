@@ -1,10 +1,18 @@
 package kz.gymbooking.error;
 
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +32,21 @@ public class ErrorHandler {
     private static final Logger log = LoggerFactory.getLogger(ErrorHandler.class);
 
     public static final MediaType PROBLEM_JSON = MediaType.APPLICATION_PROBLEM_JSON;
+
+    private record ConstraintError(ErrorCode code, String title) {
+    }
+
+    private static final String SCHEDULE_BUSY = "Trainer or room is busy at that time";
+
+    /** Database constraints that back a business rule; any other violation is reported as INVALID_STATE. */
+    private static final Map<String, ConstraintError> CONSTRAINT_ERRORS = Map.of(
+            "uq_users_email", new ConstraintError(ErrorCode.EMAIL_TAKEN, "Email is already registered"),
+            "ex_classes_trainer_time", new ConstraintError(ErrorCode.SCHEDULE_CONFLICT, SCHEDULE_BUSY),
+            "ex_classes_room_time", new ConstraintError(ErrorCode.SCHEDULE_CONFLICT, SCHEDULE_BUSY),
+            "uq_bookings_active", new ConstraintError(ErrorCode.ALREADY_BOOKED, "You already booked this class"));
+
+    private static final ConstraintError OTHER_CONSTRAINT =
+            new ConstraintError(ErrorCode.INVALID_STATE, "Request conflicts with the current state");
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ProblemResponse> handleApi(ApiException e) {
@@ -60,6 +83,17 @@ public class ErrorHandler {
         return validation("Request body is invalid", null);
     }
 
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ProblemResponse> handleDataIntegrity(DataIntegrityViolationException e) {
+        String constraint = constraintName(e);
+        // only the constraint name is logged: the driver message can echo row values such as emails
+        log.debug("Data integrity violation on constraint {}", constraint);
+        ConstraintError error = constraint == null ? OTHER_CONSTRAINT
+                : CONSTRAINT_ERRORS.getOrDefault(constraint, OTHER_CONSTRAINT);
+        return problem(HttpStatus.CONFLICT, new ProblemResponse(HttpStatus.CONFLICT.value(), error.code().name(),
+                error.title(), null, null));
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ProblemResponse> handleDenied(AccessDeniedException e) {
         return problem(HttpStatus.FORBIDDEN, ApiException.forbidden().toProblem());
@@ -89,6 +123,45 @@ public class ErrorHandler {
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, new ProblemResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(), ErrorCode.INTERNAL_ERROR.name(),
                 "Internal server error", null, null));
+    }
+
+    /**
+     * Finds the violated constraint in the cause chain: Hibernate's ConstraintViolationException when it carries
+     * the name, otherwise a known constraint name quoted in a driver message (PostgreSQL does not always let
+     * Hibernate extract it, e.g. for exclusion constraints).
+     */
+    private static String constraintName(Throwable e) {
+        List<Throwable> chain = new ArrayList<>();
+        collect(e, chain, Collections.newSetFromMap(new IdentityHashMap<>()));
+        for (Throwable t : chain) {
+            if (t instanceof org.hibernate.exception.ConstraintViolationException cve
+                    && cve.getConstraintName() != null) {
+                String name = cve.getConstraintName();
+                return name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+            }
+        }
+        for (Throwable t : chain) {
+            String message = t.getMessage();
+            if (message == null) {
+                continue;
+            }
+            for (String name : CONSTRAINT_ERRORS.keySet()) {
+                if (message.contains("\"" + name + "\"")) {
+                    return name;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void collect(Throwable t, List<Throwable> chain, Set<Throwable> seen) {
+        while (t != null && seen.add(t)) {
+            chain.add(t);
+            if (t instanceof SQLException sql && sql.getNextException() != null) {
+                collect(sql.getNextException(), chain, seen);
+            }
+            t = t.getCause();
+        }
     }
 
     private ResponseEntity<ProblemResponse> validation(String title, List<FieldErrorItem> errors) {

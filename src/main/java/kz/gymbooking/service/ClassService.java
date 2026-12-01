@@ -24,6 +24,7 @@ import kz.gymbooking.repository.GymClassRepository;
 import kz.gymbooking.repository.TrainerRepository;
 import kz.gymbooking.security.AuthUser;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ClassService {
@@ -45,14 +46,17 @@ public class ClassService {
         this.clock = clock;
     }
 
+    @Transactional(readOnly = true)
     public PageResponse<GymClassResponse> list(ClassFilter filter, int limit, int offset) {
         return PageResponse.of(classes.search(filter, limit, offset), mapper::gymClass);
     }
 
+    @Transactional(readOnly = true)
     public GymClassResponse get(Long id) {
         return mapper.gymClass(load(id));
     }
 
+    @Transactional
     public GymClassResponse create(AuthUser auth, GymClassCreate req) {
         if (auth.role() == Role.TRAINER) {
             Long ownId = trainers.findByUserId(auth.id()).map(Trainer::getId).orElse(null);
@@ -77,6 +81,7 @@ public class ClassService {
         return mapper.gymClass(classes.save(c));
     }
 
+    @Transactional
     public GymClassResponse update(AuthUser auth, Long id, GymClassUpdate req) {
         GymClass c = load(id);
         requireManager(auth, c);
@@ -113,12 +118,12 @@ public class ClassService {
         return mapper.gymClass(classes.save(c));
     }
 
+    @Transactional
     public GymClassResponse cancel(AuthUser auth, Long id, CancelClassRequest req) {
         GymClass c = load(id);
         requireManager(auth, c);
         requireScheduled(c);
 
-        // TODO(db): transaction
         Instant now = clock.instant();
         for (Booking b : bookings.findByClassIdAndStatus(id, BookingStatus.BOOKED)) {
             b.setStatus(BookingStatus.CANCELLED);
@@ -130,6 +135,7 @@ public class ClassService {
         return mapper.gymClass(classes.save(c));
     }
 
+    @Transactional(readOnly = true)
     public List<BookingResponse> listBookings(AuthUser auth, Long id) {
         GymClass c = load(id);
         if (auth.role() == Role.TRAINER) {

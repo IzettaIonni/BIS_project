@@ -20,6 +20,7 @@ import kz.gymbooking.repository.MembershipPlanRepository;
 import kz.gymbooking.repository.MembershipRepository;
 import kz.gymbooking.security.AuthUser;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class MembershipService {
@@ -39,10 +40,12 @@ public class MembershipService {
         this.gymZone = gymZone;
     }
 
+    @Transactional(readOnly = true)
     public List<MembershipPlanResponse> listPlans() {
         return plans.findAll().stream().map(mapper::plan).toList();
     }
 
+    @Transactional
     public MembershipResponse buy(AuthUser auth, BuyMembershipRequest req) {
         MembershipPlan plan = plans.findById(req.planId()).orElseThrow(() -> ApiException.notFound("Plan"));
         LocalDate today = today();
@@ -67,6 +70,7 @@ public class MembershipService {
         return mapper.membership(memberships.save(m));
     }
 
+    @Transactional(readOnly = true)
     public List<MembershipResponse> listMine(AuthUser auth) {
         return memberships.findByClientId(auth.id()).stream().map(mapper::membership).toList();
     }
@@ -75,6 +79,7 @@ public class MembershipService {
         return LocalDate.now(clock.withZone(gymZone));
     }
 
+    @Transactional(readOnly = true)
     public List<Membership> findCovering(Long clientId, LocalDate date) {
         return memberships.findByClientIdAndStatusIn(clientId, Set.of(MembershipStatus.ACTIVE)).stream()
                 .filter(m -> m.coversDate(date))
@@ -82,6 +87,7 @@ public class MembershipService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public Optional<Membership> findUsable(Long clientId, LocalDate date) {
         return findCovering(clientId, date).stream().filter(Membership::hasVisitsLeft).findFirst();
     }

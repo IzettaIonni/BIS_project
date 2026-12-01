@@ -10,6 +10,7 @@ import kz.gymbooking.repository.RefreshTokenRepository;
 import kz.gymbooking.repository.UserRepository;
 import kz.gymbooking.security.AuthUser;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UserService {
@@ -24,10 +25,12 @@ public class UserService {
         this.mapper = mapper;
     }
 
+    @Transactional(readOnly = true)
     public UserResponse getMe(AuthUser auth) {
         return mapper.user(load(auth.id()));
     }
 
+    @Transactional
     public UserResponse updateMe(AuthUser auth, UserUpdate update) {
         User user = load(auth.id());
         if (update.fullName() != null) {
@@ -39,10 +42,12 @@ public class UserService {
         return mapper.user(users.save(user));
     }
 
+    @Transactional(readOnly = true)
     public PageResponse<UserResponse> list(Role role, String q, int limit, int offset) {
         return PageResponse.of(users.search(role, q, limit, offset), mapper::user);
     }
 
+    @Transactional
     public UserResponse changeRole(Long userId, Role role) {
         User user = load(userId);
         user.setRole(role);

@@ -37,6 +37,7 @@ import kz.gymbooking.security.QrTokenException;
 import kz.gymbooking.security.TokenService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AccessService {
@@ -73,6 +74,7 @@ public class AccessService {
         this.random = random;
     }
 
+    @Transactional(readOnly = true)
     public QrTokenResponse issueQr(AuthUser auth) {
         if (membershipService.findUsable(auth.id(), membershipService.today()).isEmpty()) {
             throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.NO_ACTIVE_MEMBERSHIP,
@@ -83,6 +85,7 @@ public class AccessService {
         return new QrTokenResponse(tokens.issueQr(auth.id(), nonce, expiresAt), expiresAt);
     }
 
+    @Transactional
     public CheckInResponse checkIn(CheckInRequest req) {
         TokenService.QrClaims claims;
         try {
@@ -107,7 +110,6 @@ public class AccessService {
             return denied(DenyReason.NO_VISITS_LEFT, summary);
         }
 
-        // TODO(db): transaction
         Instant now = clock.instant();
         // markUsed is atomic: a concurrent scan of the same QR loses here and nothing else is written
         if (!usedNonces.markUsed(claims.nonce(), claims.expiresAt())) {
@@ -143,6 +145,7 @@ public class AccessService {
                 attended == null ? null : mapper.booking(attended), visit.getId());
     }
 
+    @Transactional(readOnly = true)
     public PageResponse<VisitResponse> listVisits(AuthUser auth, String userId, Instant from, Instant to,
                                                   int limit, int offset) {
         Long target = resolveVisitUser(auth, userId);

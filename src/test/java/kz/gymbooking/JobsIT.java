@@ -61,4 +61,12 @@ class JobsIT extends IntegrationTest {
         verify(memberships).save(saved.capture());
         assertThat(saved.getValue().getStatus()).isEqualTo(MembershipStatus.EXPIRED);
     }
+
+    @Test
+    void cleanupDeletesExpiredNoncesAndTokens() {
+        jobs.cleanupExpiredTokens();
+
+        verify(usedNonces).deleteExpired(NOW);
+        verify(refreshTokens).deleteExpired(NOW);
+    }
 }

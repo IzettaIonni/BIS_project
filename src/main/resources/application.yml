@@ -20,6 +20,12 @@ spring:
     locale: en
     locale-resolver: fixed
 
+logging:
+  level:
+    # Hibernate logs every SQL error at WARN with the driver detail (row values such as emails). Constraint
+    # violations are expected 409s handled by ErrorHandler; unexpected ones are still logged there.
+    org.hibernate.orm.jdbc.error: ERROR
+
 app:
   time-zone: Asia/Almaty
   jwt:

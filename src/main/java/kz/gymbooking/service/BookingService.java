@@ -23,6 +23,7 @@ import kz.gymbooking.repository.GymClassRepository;
 import kz.gymbooking.security.AuthUser;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class BookingService {
@@ -48,15 +49,17 @@ public class BookingService {
         this.gymZone = gymZone;
     }
 
-    // TODO(db): transaction
+    @Transactional
     public BookingResponse create(AuthUser auth, CreateBookingRequest req, UUID idempotencyKey) {
+        // Lock the class row first: it serialises bookings of the class until commit, so the capacity check holds
+        // and a concurrent retry with the same Idempotency-Key sees the first booking and replays it.
+        GymClass c = classes.findByIdForUpdate(req.classId()).orElseThrow(() -> ApiException.notFound("Class"));
         if (idempotencyKey != null) {
             Optional<Booking> existing = bookings.findByClientIdAndIdempotencyKey(auth.id(), idempotencyKey);
             if (existing.isPresent()) {
                 return mapper.booking(existing.get());
             }
         }
-        GymClass c = classes.findByIdForUpdate(req.classId()).orElseThrow(() -> ApiException.notFound("Class"));
         Instant now = clock.instant();
         if (c.getStatus() != ClassStatus.SCHEDULED || !c.getStartTime().isAfter(now)) {
             throw ApiException.conflict(ErrorCode.CLASS_NOT_BOOKABLE, "Class is not open for booking");
@@ -81,6 +84,7 @@ public class BookingService {
         return mapper.booking(bookings.save(b));
     }
 
+    @Transactional(readOnly = true)
     public PageResponse<BookingResponse> listMine(AuthUser auth, BookingStatus status, Boolean upcoming,
                                                   int limit, int offset) {
         return PageResponse.of(
@@ -88,6 +92,7 @@ public class BookingService {
                 mapper::booking);
     }
 
+    @Transactional(readOnly = true)
     public BookingResponse get(AuthUser auth, Long id) {
         Booking b = load(id);
         boolean allowed = b.getClientId().equals(auth.id())
@@ -99,6 +104,7 @@ public class BookingService {
         return mapper.booking(b);
     }
 
+    @Transactional
     public BookingResponse cancel(AuthUser auth, Long id) {
         Booking b = load(id);
         boolean admin = auth.role() == Role.ADMIN;

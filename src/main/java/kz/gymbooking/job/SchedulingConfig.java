@@ -25,4 +25,9 @@ public class SchedulingConfig {
     public void expireMemberships() {
         jobs.expireMemberships();
     }
+
+    @Scheduled(cron = "0 30 3 * * *", zone = "${app.time-zone}")
+    public void cleanupExpiredTokens() {
+        jobs.cleanupExpiredTokens();
+    }
 }

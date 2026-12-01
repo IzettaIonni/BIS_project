@@ -23,6 +23,7 @@ import kz.gymbooking.repository.GymClassRepository;
 import kz.gymbooking.repository.MetricRepository;
 import kz.gymbooking.security.AuthUser;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class DeviceService {
@@ -56,11 +57,13 @@ public class DeviceService {
                 new DeviceProviderResponse("fitbit", "Fitbit", false));
     }
 
+    @Transactional(readOnly = true)
     public List<DeviceResponse> listMine(AuthUser user) {
         return devices.findByUserIdAndStatusNot(user.id(), DeviceStatus.DISCONNECTED).stream()
                 .map(DeviceService::toResponse).toList();
     }
 
+    @Transactional
     public DeviceResponse connect(AuthUser user, ConnectDeviceRequest req) {
         if (!STUB.equals(req.provider())) {
             throw ApiException.validation("provider", "Provider is unknown or not enabled");
@@ -74,12 +77,14 @@ public class DeviceService {
         return toResponse(devices.save(d));
     }
 
+    @Transactional
     public void disconnect(AuthUser user, Long id) {
         Device d = own(user, id);
         d.setStatus(DeviceStatus.DISCONNECTED);
         devices.save(d);
     }
 
+    @Transactional
     public SyncResultResponse sync(AuthUser user, Long id) {
         Device d = own(user, id);
         if (d.getStatus() != DeviceStatus.CONNECTED) {
@@ -94,13 +99,13 @@ public class DeviceService {
         Instant from = last == null ? now.minus(FIRST_SYNC_WINDOW)
                 : last.isBefore(now.minus(MAX_SYNC_WINDOW)) ? now.minus(MAX_SYNC_WINDOW) : last;
         List<Metric> generated = generator.generate(d, from, now);
-        // TODO(db): transaction (saveAll + device save)
         metrics.saveAll(generated);
         d.setLastSyncAt(now);
         devices.save(d);
         return new SyncResultResponse(generated.size(), now);
     }
 
+    @Transactional(readOnly = true)
     public List<MetricResponse> metrics(AuthUser user, MetricType type, Instant from, Instant to, Long bookingId) {
         if (bookingId != null) {
             Booking b = bookings.findById(bookingId)

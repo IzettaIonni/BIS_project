@@ -13,6 +13,7 @@ import kz.gymbooking.repository.TrainerRepository;
 import kz.gymbooking.repository.UserRepository;
 import kz.gymbooking.security.AuthUser;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class TrainerService {
@@ -27,14 +28,17 @@ public class TrainerService {
         this.mapper = mapper;
     }
 
+    @Transactional(readOnly = true)
     public PageResponse<TrainerResponse> list(String specialization, int limit, int offset) {
         return PageResponse.of(trainers.search(specialization, limit, offset), mapper::trainer);
     }
 
+    @Transactional(readOnly = true)
     public TrainerResponse get(Long id) {
         return mapper.trainer(load(id));
     }
 
+    @Transactional
     public TrainerResponse create(TrainerCreate req) {
         User user = users.findById(req.userId()).orElseThrow(() -> ApiException.notFound("User"));
         if (trainers.findByUserId(user.getId()).isPresent()) {
@@ -44,13 +48,13 @@ public class TrainerService {
         trainer.setUserId(user.getId());
         trainer.setSpecializations(req.specializations() == null ? java.util.List.of() : req.specializations());
         trainer.setBio(req.bio());
-        // TODO(db): transaction (trainer save + user role save)
         Trainer saved = trainers.save(trainer);
         user.setRole(Role.TRAINER);
         users.save(user);
         return mapper.trainer(saved);
     }
 
+    @Transactional
     public TrainerResponse update(AuthUser auth, Long id, TrainerUpdate req) {
         Trainer trainer = load(id);
         boolean owner = auth.role() == Role.TRAINER && trainer.getUserId().equals(auth.id());
