@@ -34,10 +34,12 @@ app:
     secret: ${APP_JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
     access-ttl: 15m
     refresh-ttl: 30d
-    qr-ttl: 60s
+    qr-ttl: 5m
   jobs:
     enabled: true
   assistant:
+    # claude | gemini | auto (Gemini when GEMINI_API_KEY is set, otherwise Claude)
+    provider: ${ASSISTANT_PROVIDER:auto}
     api-key: ${ANTHROPIC_API_KEY:}
     model: claude-opus-5-5
     max-tokens: 1024
@@ -47,3 +49,10 @@ app:
     history-size: 10
     rate-limit-per-hour: 20
     base-url: https://api.anthropic.com
+    gemini:
+      api-key: ${GEMINI_API_KEY:}
+      # Alias for Google's current Flash model, available on the free tier.
+      model: ${GEMINI_MODEL:gemini-flash-latest}
+      # Newer Flash models think before answering and that counts here, so leave room.
+      max-tokens: 4096
+      base-url: https://generativelanguage.googleapis.com

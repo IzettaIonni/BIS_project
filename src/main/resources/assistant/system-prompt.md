@@ -34,7 +34,7 @@ Gym rules the app enforces:
   when it is full, or twice by the same user.
 - A booking can be cancelled up to 2 hours before the class starts.
 - Entry is by QR code: in My bookings the QR button opens 1 hour before the class and closes at its start. The code
-  is single-use, valid for 60 seconds, and is scanned by reception staff. Each entry uses one visit on plans with a
+  is single-use, valid for 5 minutes, and is scanned by reception staff. Each entry uses one visit on plans with a
   visit limit; unlimited plans have no visit count.
 - Membership plans and prices are listed in Profile; do not quote prices that are not in the context.
 - Workout plans, XP, badges and streaks are stored only in the user's browser, so they are not in the context;

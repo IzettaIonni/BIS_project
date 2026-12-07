@@ -73,7 +73,7 @@ function Admin() {
 
 const denyText: Record<string, string> = {
   TOKEN_INVALID: "Not a valid entry code.",
-  TOKEN_EXPIRED: "The code has expired (it lives 60 seconds). Ask for a new one.",
+  TOKEN_EXPIRED: "The code has expired (it lives 5 minutes). Ask for a new one.",
   TOKEN_ALREADY_USED: "This code was already used.",
   NO_ACTIVE_MEMBERSHIP: "No active membership.",
   NO_VISITS_LEFT: "No visits left on the membership.",

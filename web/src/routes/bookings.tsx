@@ -44,7 +44,7 @@ function Bookings() {
   const [qr, setQr] = useState<string | null>(null);
   const [qrToken, setQrToken] = useState<string | null>(null);
 
-  // A fresh single-use token from the backend each time the dialog opens (TTL 60 s).
+  // A fresh single-use token from the backend each time the dialog opens (TTL 5 min).
   useEffect(() => {
     setQrToken(null);
     if (!qr) return;
@@ -148,7 +148,7 @@ function Bookings() {
           </DialogHeader>
           {qrToken ? <FakeQr seed={qrToken} /> : <div className="aspect-square animate-pulse rounded-lg bg-muted" />}
           <p className="text-center text-xs text-muted-foreground">
-            {tr("Single-use code · show at reception")} · 60 s
+            {tr("Single-use code · show at reception")} · {tr("5 min")}
           </p>
           {qrToken && (
             <div className="rounded-lg bg-muted p-2 font-mono text-[10px] leading-snug break-all text-muted-foreground select-all">

@@ -77,7 +77,7 @@ class AccessIT extends IntegrationTest {
         mvc.perform(post("/access/qr-token").with(as(17, Role.CLIENT)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty())
-                .andExpect(jsonPath("$.expiresAt").value("2026-11-16T10:01:00Z"));
+                .andExpect(jsonPath("$.expiresAt").value("2026-11-16T10:05:00Z"));
     }
 
     @Test
@@ -187,7 +187,7 @@ class AccessIT extends IntegrationTest {
     @Test
     void expiredQr() throws Exception {
         String token = qr();
-        clock.advance(Duration.ofSeconds(61));
+        clock.advance(Duration.ofMinutes(5).plusSeconds(1));
         checkIn(token).andExpect(jsonPath("$.decision").value("DENIED"))
                 .andExpect(jsonPath("$.reason").value("TOKEN_EXPIRED"));
     }

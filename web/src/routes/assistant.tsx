@@ -178,7 +178,7 @@ function Assistant() {
               {m.text}
               {!m.me && m.source && (
                 <div className="mt-2 text-[10px] uppercase tracking-wide text-muted-foreground">
-                  {m.source === "LLM" ? tr("Answered by Claude") : tr("Quick answer (AI offline)")}
+                  {m.source === "LLM" ? tr("Answered by AI") : tr("Quick answer (AI offline)")}
                 </div>
               )}
               {!m.me && (

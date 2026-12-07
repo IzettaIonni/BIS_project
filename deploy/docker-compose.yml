@@ -1,7 +1,8 @@
 name: bis-project
 
 # Secrets live in .env next to this file on the server (never in git):
-#   DB_PASSWORD, APP_JWT_SECRET, ANTHROPIC_API_KEY (may be empty: the assistant then uses its fallback)
+#   DB_PASSWORD, APP_JWT_SECRET, GEMINI_API_KEY and/or ANTHROPIC_API_KEY (both may be empty: the assistant then
+#   uses its fallback; with both set, ASSISTANT_PROVIDER=auto picks Gemini)
 services:
   db:
     image: postgres:17-alpine
@@ -29,6 +30,9 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       APP_JWT_SECRET: ${APP_JWT_SECRET:?set APP_JWT_SECRET in .env}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-latest}
+      ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-auto}
       # dev profile loads the demo accounts and schedule, so the site can be tried right away
       SPRING_PROFILES_ACTIVE: dev
     mem_limit: 768m

@@ -530,7 +530,7 @@ paths:
       summary: Get a short-lived QR token for gym entry (CLIENT)
       description: |
         The app renders `token` as a QR code and requests a new one before `expiresAt`
-        (TTL 60 s), so a screenshot cannot be reused later.
+        (TTL 5 min), so a screenshot cannot be reused later.
         Token = signed payload { userId, nonce, exp }; the server stores used nonces
         until expiry so one token admits only once.
         Returns 403 NO_ACTIVE_MEMBERSHIP if the client has nothing to enter with.
