@@ -84,9 +84,20 @@ public class GeminiLlmClient implements LlmClient {
             }
             boolean retryable = status == 429 || status >= 500;
             if (!retryable || attempt >= maxRetries) {
-                // Only the status: the error body may echo parts of the request.
-                throw new LlmUnavailableException("The model call failed with HTTP " + status);
+                // Only the status and Google's error code (e.g. FAILED_PRECONDITION for an unsupported
+                // region): the error text may echo parts of the request.
+                throw new LlmUnavailableException("The model call failed with HTTP " + status
+                        + errorCode(response.body()));
             }
+        }
+    }
+
+    private String errorCode(String responseBody) {
+        try {
+            String code = json.readTree(responseBody).path("error").path("status").asString("");
+            return code.matches("[A-Z_]{1,40}") ? " " + code : "";
+        } catch (JacksonException e) {
+            return "";
         }
     }
 

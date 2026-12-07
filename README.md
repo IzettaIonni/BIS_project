@@ -85,6 +85,7 @@ mvn test
 | `APP_JWT_SECRET` | dev-значение | Секрет подписи JWT, не меньше 32 байт; в продакшене обязателен |
 | `GEMINI_API_KEY` | пусто | Ключ Google Gemini для ассистента; не коммитьте его |
 | `GEMINI_MODEL` | `gemini-flash-latest` | Модель Gemini |
+| `GEMINI_BASE_URL` | `https://generativelanguage.googleapis.com` | Адрес Gemini API; из России нужен прокси, см. `deploy/gemini-proxy/` |
 | `ANTHROPIC_API_KEY` | пусто | Ключ Claude для ассистента; не коммитьте его |
 | `ASSISTANT_PROVIDER` | `auto` | `gemini`, `claude` или `auto`: Gemini, если задан его ключ, иначе Claude |
 

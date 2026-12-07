@@ -159,6 +159,9 @@ public class AssistantService {
                     return new Answer(reply.strip(), ReplySource.LLM);
                 }
                 log.warn("Assistant model failed userId={} error=EmptyReply", user.id());
+            } catch (LlmUnavailableException e) {
+                // the clients build these messages themselves, without the key, the prompt or the reply
+                log.warn("Assistant model failed userId={} error={}", user.id(), e.getMessage());
             } catch (RuntimeException e) {
                 // the exception message may echo request data, so only its type is logged
                 log.warn("Assistant model failed userId={} error={}", user.id(), e.getClass().getSimpleName());

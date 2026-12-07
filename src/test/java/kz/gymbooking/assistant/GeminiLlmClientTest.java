@@ -154,6 +154,18 @@ class GeminiLlmClientTest {
     }
 
     @Test
+    void unsupportedRegion_messageNamesGoogleCodeOnly() {
+        status = 400;
+        responseBody = "{\"error\":{\"code\":400,\"message\":\"User location is not supported for the API use.\","
+                + "\"status\":\"FAILED_PRECONDITION\"}}";
+        GeminiLlmClient client = new GeminiLlmClient(props("g-test-key", Duration.ofSeconds(5)));
+
+        assertThatThrownBy(() -> client.complete(request()))
+                .isInstanceOf(LlmUnavailableException.class)
+                .hasMessage("The model call failed with HTTP 400 FAILED_PRECONDITION");
+    }
+
+    @Test
     void slowResponse_timesOut() {
         delayMs = 3000;
         GeminiLlmClient client = new GeminiLlmClient(props("g-test-key", Duration.ofSeconds(1)));
