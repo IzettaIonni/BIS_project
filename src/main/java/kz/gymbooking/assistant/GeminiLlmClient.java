@@ -34,7 +34,7 @@ public class GeminiLlmClient implements LlmClient {
         this.props = props.getGemini();
         this.maxRetries = Math.max(0, props.getMaxRetries());
         this.http = HttpClient.newBuilder().connectTimeout(props.getTimeout()).build();
-        this.timeout = props.getTimeout();
+        this.timeout = this.props.getTimeout() != null ? this.props.getTimeout() : props.getTimeout();
     }
 
     @Override
@@ -64,14 +64,20 @@ public class GeminiLlmClient implements LlmClient {
         return URI.create(base + "/v1beta/models/" + props.getModel() + ":generateContent");
     }
 
-    /** Retries 429 and 5xx up to {@code maxRetries} times; a timeout is not retried, so the user is not kept waiting. */
+    /**
+     * Retries timeouts, 429 and 5xx up to {@code maxRetries} times: on the free tier a call sometimes hangs or hits
+     * "high demand", and a second call usually goes through.
+     */
     private HttpResponse<String> send(HttpRequest request) {
         for (int attempt = 0; ; attempt++) {
             HttpResponse<String> response;
             try {
                 response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             } catch (HttpTimeoutException e) {
-                throw new LlmUnavailableException("The model call timed out", e);
+                if (attempt >= maxRetries) {
+                    throw new LlmUnavailableException("The model call timed out", e);
+                }
+                continue;
             } catch (IOException e) {
                 throw new LlmUnavailableException("The model call failed: " + e.getClass().getSimpleName(), e);
             } catch (InterruptedException e) {

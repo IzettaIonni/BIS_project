@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.sun.net.httpserver.HttpExchange;
@@ -42,6 +43,8 @@ class GeminiLlmClientTest {
     void startStub() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", this::handle);
+        // several threads, so a retry is served while the first slow request still sleeps
+        server.setExecutor(Executors.newCachedThreadPool());
         server.start();
     }
 
@@ -173,6 +176,26 @@ class GeminiLlmClientTest {
         long start = System.nanoTime();
         assertThatThrownBy(() -> client.complete(request())).isInstanceOf(LlmUnavailableException.class);
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(5));
+        assertThat(requests.get()).isEqualTo(2);
+    }
+
+    @Test
+    void geminiTimeout_overridesCommonTimeout() {
+        delayMs = 3000;
+        AssistantProperties p = props("g-test-key", Duration.ofSeconds(30));
+        p.setMaxRetries(0);
+        p.getGemini().setTimeout(Duration.ofSeconds(1));
+        GeminiLlmClient client = new GeminiLlmClient(p);
+
+        long start = System.nanoTime();
+        assertThatThrownBy(() -> client.complete(request())).isInstanceOf(LlmUnavailableException.class);
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(3));
+    }
+
+    @Test
+    void interfaceLanguage_namesTheUiLanguage() {
+        assertThat(AssistantService.interfaceLanguage(ReplyLanguage.EN)).isEqualTo("Язык интерфейса: English");
+        assertThat(AssistantService.interfaceLanguage(null)).isEqualTo("Язык интерфейса: Russian");
     }
 
     @Test

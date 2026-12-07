@@ -114,6 +114,16 @@ public class AssistantProperties {
         private String model;
         private int maxTokens;
         private String baseUrl;
+        /** One attempt; a timed-out call is retried, so keep it short. Empty means {@code app.assistant.timeout}. */
+        private Duration timeout;
+
+        public Duration getTimeout() {
+            return timeout;
+        }
+
+        public void setTimeout(Duration timeout) {
+            this.timeout = timeout;
+        }
 
         public String getApiKey() {
             return apiKey;

@@ -55,5 +55,7 @@ app:
       model: ${GEMINI_MODEL:gemini-flash-lite-latest}
       # Newer Flash models think before answering and that counts here, so leave room.
       max-tokens: 4096
+      # Per attempt; a timed-out call is retried once (max-retries), then the fallback answers.
+      timeout: 12s
       # Google blocks the API from some regions (the demo server is in Russia); then point this at a proxy.
       base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com}

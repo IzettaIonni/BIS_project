@@ -154,7 +154,8 @@ public class AssistantService {
                           ReplyLanguage lang) {
         if (llm.isConfigured()) {
             try {
-                String reply = llm.complete(new LlmRequest(systemPrompt, context.toPromptText(), history, question));
+                String reply = llm.complete(new LlmRequest(systemPrompt,
+                        context.toPromptText() + "\n" + interfaceLanguage(lang), history, question));
                 if (reply != null && !reply.isBlank()) {
                     return new Answer(reply.strip(), ReplySource.LLM);
                 }
@@ -168,6 +169,15 @@ public class AssistantService {
             }
         }
         return new Answer(fallback.reply(context, question, lang), ReplySource.FALLBACK);
+    }
+
+    /** The UI language is told to the model, which otherwise follows the Russian context and history. */
+    static String interfaceLanguage(ReplyLanguage lang) {
+        return "Язык интерфейса: " + switch (lang == null ? ReplyLanguage.RU : lang) {
+            case EN -> "English";
+            case KZ -> "Kazakh (қазақша)";
+            case RU -> "Russian";
+        };
     }
 
     private AssistantMessage save(AuthUser user, MessageRole role, String text, ReplySource source) {
