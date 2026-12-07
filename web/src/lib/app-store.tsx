@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { translate, type Language } from "@/lib/localization";
 import { toast } from "sonner";
-import { api, ApiError, errorText, hasSession, setTokens, type ApiBooking, type ApiClass, type ApiMembership, type ApiRole, type ApiUser, type CheckInResult, type Page, type TokenPair } from "@/lib/api";
+import { api, ApiError, errorText, hasSession, setErrorLanguage, setTokens, type ApiBooking, type ApiClass, type ApiMembership, type ApiRole, type ApiUser, type CheckInResult, type Page, type TokenPair } from "@/lib/api";
 import { BADGES, EXERCISES, PLANS, exMuscle, type Exercise, type Plan, type PlanItem } from "@/lib/mock";
+import { newId } from "@/lib/utils";
 
 export type Lang = Language;
 export type Role = "Member" | "Admin";
@@ -253,6 +254,7 @@ type Store = {
   membershipInfo: MembershipInfo | null;
   /** one-time QR token for check-in (POST /access/qr-token) */
   issueQrToken: () => Promise<string | null>;
+  buyMembership: (planId: number) => Promise<boolean>;
   /** true once the stored session (if any) has been checked against the backend */
   authReady: boolean;
   users: StoredUser[];
@@ -389,13 +391,50 @@ export function AppProvider({ children }: { children: ReactNode }) {
     readJson<Record<string, GamificationState>>(STORAGE_KEYS.gamificationByUser, {}),
   );
 
-  useEffect(() => writeJson(LANG_KEY, lang), [lang]);
+  useEffect(() => {
+    writeJson(LANG_KEY, lang);
+    setErrorLanguage(lang);
+  }, [lang]);
   useEffect(() => writeJson(PROFILE_KEY, profiles), [profiles]);
   useEffect(() => writeJson(STORAGE_KEYS.exercises, exercises), [exercises]);
   useEffect(() => writeJson(STORAGE_KEYS.plansByUser, plansByUser), [plansByUser]);
   useEffect(() => writeJson(STORAGE_KEYS.completedByUser, completedByUser), [completedByUser]);
   useEffect(() => writeJson(STORAGE_KEYS.activeByUser, activeByUser), [activeByUser]);
   useEffect(() => writeJson(STORAGE_KEYS.gamificationByUser, gamificationByUser), [gamificationByUser]);
+
+  const loadMembership = useCallback(async () => {
+    try {
+      const ms = await api<ApiMembership[]>("/users/me/memberships");
+      const current = ms.find((m) => m.status === "ACTIVE") ?? ms.find((m) => m.status === "FROZEN") ?? null;
+      setMembership(current?.status === "ACTIVE" ? "Active" : "Expired");
+      setMembershipInfo(
+        current && {
+          plan: current.plan?.name ?? "—",
+          status: current.status,
+          visitsLeft: current.visitsLeft,
+          endDate: current.endDate,
+        },
+      );
+    } catch {
+      setMembership("Expired");
+      setMembershipInfo(null);
+    }
+  }, []);
+
+  /** Demo purchase: no payment step, the membership starts today (POST /memberships). */
+  const buyMembership = useCallback(
+    async (planId: number): Promise<boolean> => {
+      try {
+        await api<ApiMembership>("/memberships", { method: "POST", json: { planId } });
+        await loadMembership();
+        return true;
+      } catch (e) {
+        toast.error(errorText(e));
+        return false;
+      }
+    },
+    [loadMembership],
+  );
 
   const loadSchedule = useCallback(async () => {
     const from = new Date(Date.now() - 3 * H).toISOString();
@@ -427,22 +466,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       } finally {
         setLoading(false);
       }
-      try {
-        const ms = await api<ApiMembership[]>("/users/me/memberships");
-        const current = ms.find((m) => m.status === "ACTIVE") ?? ms.find((m) => m.status === "FROZEN") ?? null;
-        setMembership(current?.status === "ACTIVE" ? "Active" : "Expired");
-        setMembershipInfo(
-          current && {
-            plan: current.plan?.name ?? "—",
-            status: current.status,
-            visitsLeft: current.visitsLeft,
-            endDate: current.endDate,
-          },
-        );
-      } catch {
-        setMembership("Expired");
-        setMembershipInfo(null);
-      }
+      await loadMembership();
       if (u.role === "ADMIN") {
         try {
           const page = await api<Page<ApiUser>>("/users?limit=100");
@@ -452,7 +476,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [loadSchedule],
+    [loadSchedule, loadMembership],
   );
 
   useEffect(() => {
@@ -628,7 +652,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         await api<ApiBooking>("/bookings", {
           method: "POST",
-          headers: { "Idempotency-Key": crypto.randomUUID() },
+          headers: { "Idempotency-Key": newId() },
           json: { classId: Number(slotId) },
         });
         await loadSchedule();
@@ -729,7 +753,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         done: Array(i.sets).fill(false),
       }));
       const session: ActiveWorkoutSession = {
-        id: `w_${crypto.randomUUID()}`,
+        id: `w_${newId()}`,
         userId: uid,
         planTitle: plan?.title,
         status: "in_progress",
@@ -840,6 +864,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     user,
     loading,
     membershipInfo,
+    buyMembership,
     issueQrToken,
     authReady,
     users,

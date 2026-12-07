@@ -390,4 +390,11 @@ class AssistantIT extends IntegrationTest {
                 .andExpect(jsonPath("$.length()").value(greaterThan(0)))
                 .andExpect(jsonPath("$[0]").isString());
     }
+
+    @Test
+    void suggestions_followRequestedLanguage() throws Exception {
+        mvc.perform(get("/assistant/suggestions").param("lang", "EN").with(as(3L, Role.TRAINER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").value("How many visits do I have left?"));
+    }
 }

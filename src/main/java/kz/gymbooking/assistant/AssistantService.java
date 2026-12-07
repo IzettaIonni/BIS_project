@@ -47,6 +47,18 @@ public class AssistantService {
             "Какие занятия есть на этой неделе?",
             "Как часто я хожу в зал?",
             "Какой у меня был пульс на последних тренировках?");
+    static final List<String> SUGGESTIONS_EN = List.of(
+            "How many visits do I have left?",
+            "When is my next class?",
+            "What classes are there this week?",
+            "How often do I go to the gym?",
+            "What was my heart rate in recent workouts?");
+    static final List<String> SUGGESTIONS_KZ = List.of(
+            "Маған неше бару қалды?",
+            "Жақын сабағым қашан?",
+            "Осы аптада қандай сабақтар бар?",
+            "Мен залға қаншалықты жиі барамын?",
+            "Соңғы жаттығуларда пульсім қандай болды?");
 
     private final AssistantMessageRepository messages;
     private final AssistantContextBuilder contextBuilder;
@@ -74,11 +86,15 @@ public class AssistantService {
     }
 
     public AssistantReplyResponse send(AuthUser user, String text) {
+        return send(user, text, ReplyLanguage.RU);
+    }
+
+    public AssistantReplyResponse send(AuthUser user, String text, ReplyLanguage lang) {
         long started = System.nanoTime();
         String question = validate(text);
         List<LlmTurn> history = tx.execute(status -> saveQuestion(user, question));
         AssistantContext context = contextBuilder.build(user);
-        Answer answer = answer(user, context, history, question);
+        Answer answer = answer(user, context, history, question, lang);
         AssistantMessage reply = tx.execute(status -> save(user, MessageRole.ASSISTANT, answer.text(),
                 answer.source()));
         log.info("Assistant reply userId={} source={} durationMs={}", user.id(), answer.source(),
@@ -92,7 +108,15 @@ public class AssistantService {
     }
 
     public List<String> suggestions() {
-        return SUGGESTIONS;
+        return suggestions(ReplyLanguage.RU);
+    }
+
+    public List<String> suggestions(ReplyLanguage lang) {
+        return switch (lang == null ? ReplyLanguage.RU : lang) {
+            case EN -> SUGGESTIONS_EN;
+            case KZ -> SUGGESTIONS_KZ;
+            case RU -> SUGGESTIONS;
+        };
     }
 
     private static String validate(String text) {
@@ -126,7 +150,8 @@ public class AssistantService {
     }
 
     /** Step 2: the model's reply, or the rule-based one when the model is not configured or fails. */
-    private Answer answer(AuthUser user, AssistantContext context, List<LlmTurn> history, String question) {
+    private Answer answer(AuthUser user, AssistantContext context, List<LlmTurn> history, String question,
+                          ReplyLanguage lang) {
         if (llm.isConfigured()) {
             try {
                 String reply = llm.complete(new LlmRequest(systemPrompt, context.toPromptText(), history, question));
@@ -139,7 +164,7 @@ public class AssistantService {
                 log.warn("Assistant model failed userId={} error={}", user.id(), e.getClass().getSimpleName());
             }
         }
-        return new Answer(fallback.reply(context, question), ReplySource.FALLBACK);
+        return new Answer(fallback.reply(context, question, lang), ReplySource.FALLBACK);
     }
 
     private AssistantMessage save(AuthUser user, MessageRole role, String text, ReplySource source) {

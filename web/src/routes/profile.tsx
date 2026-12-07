@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Flame } from "lucide-react";
 import { toast } from "sonner";
@@ -8,6 +8,8 @@ import { PageTitle } from "@/components/AppShell";
 import { BadgeShowcase, XpCard } from "@/components/Gamification";
 import { useApp, type FitnessGoal, type FitnessLevel, type Lang } from "@/lib/app-store";
 import { pageHead } from "@/lib/head";
+import { api, type ApiPlan } from "@/lib/api";
+import { locales } from "@/lib/localization";
 
 export const Route = createFileRoute("/profile")({
   head: pageHead("Profile", "Your membership, level, streak and preferences."),
@@ -17,7 +19,15 @@ export const Route = createFileRoute("/profile")({
 const sel = "h-9 w-full rounded-md border border-input bg-muted px-3 text-sm disabled:opacity-60";
 
 function Profile() {
-  const { t, tr, user, userProfile, updateProfile, lang, logout, streak, level, membershipInfo } = useApp();
+  const { t, tr, user, userProfile, updateProfile, lang, logout, streak, level, membershipInfo, buyMembership } = useApp();
+  const [plans, setPlans] = useState<ApiPlan[]>([]);
+  const [buying, setBuying] = useState<number | null>(null);
+  useEffect(() => {
+    if (membershipInfo) return;
+    api<ApiPlan[]>("/membership-plans")
+      .then(setPlans)
+      .catch(() => setPlans([]));
+  }, [membershipInfo]);
   const nav = useNavigate();
   const [edit, setEdit] = useState(false);
   const [f, setF] = useState<{
@@ -87,7 +97,34 @@ function Profile() {
             </div>
           </>
         ) : (
-          <div className="text-sm text-muted-foreground">{tr("No active membership")}</div>
+          <div className="sm:col-span-3">
+            <div className="mb-3 text-sm text-muted-foreground">
+              {tr("No active membership")} · {tr("Choose a plan to book classes and enter the gym.")}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {plans.map((p) => (
+                <div key={p.id} className="flex flex-col gap-2 rounded-xl border border-border bg-muted/40 p-4">
+                  <div className="font-display text-lg uppercase">{tr(p.name)}</div>
+                  <div className="text-sm text-muted-foreground">
+                    {p.durationDays} {tr("days")} · {p.visitLimit ? `${p.visitLimit} ${tr("visits")}` : tr("Unlimited")}
+                  </div>
+                  <div className="font-display text-2xl">{p.price.toLocaleString(locales[lang])} ₸</div>
+                  <Button
+                    className="mt-auto"
+                    disabled={buying !== null}
+                    onClick={async () => {
+                      setBuying(p.id);
+                      if (await buyMembership(p.id)) toast.success(tr("Membership activated"));
+                      setBuying(null);
+                    }}
+                  >
+                    {buying === p.id ? "…" : tr("Get membership")}
+                  </Button>
+                </div>
+              ))}
+            </div>
+            <div className="mt-2 text-xs text-muted-foreground">{tr("Demo: no payment, the membership starts today.")}</div>
+          </div>
         )}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">

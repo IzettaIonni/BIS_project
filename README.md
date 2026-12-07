@@ -183,4 +183,6 @@ mvn test
 
 Деплой делает GitHub Actions ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) при пуше в `master` форка `IzettaIonni/BIS_project`. Сначала прогоняются тесты бэкенда и сборка фронтенда, затем собираются образы `bis-project-api` и `bis-project-web`, копируются на сервер и запускаются через [`deploy/docker-compose.yml`](deploy/docker-compose.yml). В командном репозитории этот job пропускается, потому что ключ деплоя есть только в форке.
 
+Свежие демо-данные (расписание строится на 14 дней вперёд от момента загрузки): Actions → «test and deploy» → Run workflow с галочкой `reset_demo`. База будет удалена и заполнена заново, зарегистрированные пользователи пропадут.
+
 На сервере секреты лежат в `~/bis-project/.env`: `DB_PASSWORD`, `APP_JWT_SECRET` и `ANTHROPIC_API_KEY`. Если ключ пустой, ассистент отвечает запасными ответами. Домен и проксирование обслуживает общий Caddy в `~/edge`.

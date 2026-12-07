@@ -9,6 +9,7 @@ import { PageTitle } from "@/components/AppShell";
 import { fmtTime, useApp, type BookingStatus, type Role, type Slot } from "@/lib/app-store";
 import { MUSCLES, type MuscleGroup } from "@/lib/mock";
 import { pageHead } from "@/lib/head";
+import { newId } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin")({
   head: pageHead("Admin panel", "Manage slots, exercises, users, QR bookings and XP rules."),
@@ -115,7 +116,7 @@ function Admin() {
       const capacity = Math.max(1, Number(capParts[1] ?? capParts[0]) || 15);
       if (i < 0) {
         const newSlot: Slot = {
-          id: `s_${crypto.randomUUID()}`,
+          id: `s_${newId()}`,
           title: rec.Title || "Power Lifting",
           hall: rec.Hall || "Hall A",
           type: "Strength",
@@ -139,7 +140,7 @@ function Admin() {
         ? (rec.Muscle as MuscleGroup)
         : "Chest";
       if (i < 0) {
-        setExercises((prev) => [...prev, { id: `e_${crypto.randomUUID()}`, name: rec.Exercise || "Bench Press", muscle: m }]);
+        setExercises((prev) => [...prev, { id: `e_${newId()}`, name: rec.Exercise || "Bench Press", muscle: m }]);
       } else {
         setExercises((prev) =>
           prev.map((e) => (e.id === rec.id ? { ...e, name: rec.Exercise ?? e.name, muscle: m } : e)),

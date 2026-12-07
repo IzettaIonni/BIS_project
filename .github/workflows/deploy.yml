@@ -5,6 +5,11 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
+    inputs:
+      reset_demo:
+        description: "Wipe the database and reload fresh demo data (deletes all registered users and bookings)"
+        type: boolean
+        default: false
 
 env:
   DEPLOY_HOST: 45.8.145.71
@@ -64,6 +69,10 @@ jobs:
           docker save bis-project-api:latest bis-project-web:latest | gzip | ssh "$DEPLOY_USER@$DEPLOY_HOST" 'gunzip | docker load'
           ssh "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p $DEPLOY_DIR"
           scp deploy/docker-compose.yml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_DIR/docker-compose.yml"
+
+      - name: Reset demo data
+        if: inputs.reset_demo
+        run: ssh "$DEPLOY_USER@$DEPLOY_HOST" "cd $DEPLOY_DIR && docker compose down -v"
 
       - name: Restart
         run: ssh "$DEPLOY_USER@$DEPLOY_HOST" "cd $DEPLOY_DIR && docker compose up -d --remove-orphans && docker image prune -f"

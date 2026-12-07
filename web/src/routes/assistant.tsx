@@ -121,10 +121,13 @@ function Assistant() {
         setMsgs(list.slice().reverse().map((m) => ({ me: m.role === "USER", text: m.text, source: m.source }))),
       )
       .catch(() => undefined);
-    api<string[]>("/assistant/suggestions")
+  }, []);
+  // Suggested questions follow the UI language.
+  useEffect(() => {
+    api<string[]>(`/assistant/suggestions?lang=${lang}`)
       .then((s) => s.length > 0 && setChips(s.slice(0, 4)))
       .catch(() => undefined);
-  }, []);
+  }, [lang]);
 
   const send = async (text: string) => {
     const trimmed = text.trim();
@@ -135,7 +138,7 @@ function Assistant() {
     try {
       const res = await api<{ reply: ApiAssistantMessage; source: "LLM" | "FALLBACK" }>("/assistant/messages", {
         method: "POST",
-        json: { text: trimmed.slice(0, 1000) },
+        json: { text: trimmed.slice(0, 1000), lang },
       });
       setMsgs((m) => [...m, { me: false, text: res.reply.text, source: res.source }]);
     } catch (e) {

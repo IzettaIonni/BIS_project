@@ -19,7 +19,7 @@ import { PageTitle } from "@/components/AppShell";
 import { useApp, type CompletedWorkoutSession, type WorkoutRow } from "@/lib/app-store";
 import { MUSCLES, exName, type Plan } from "@/lib/mock";
 import { pageHead } from "@/lib/head";
-import { cn } from "@/lib/utils";
+import { cn, newId } from "@/lib/utils";
 
 export const Route = createFileRoute("/workouts")({
   head: pageHead("Workouts", "Build workout plans and run live workouts with a timer."),
@@ -348,7 +348,7 @@ function Workouts() {
               onClick={() => {
                 setPlans([
                   ...plans,
-                  { id: crypto.randomUUID(), title: draft.title, items: draft.items.map(({ done: _d, ...r }) => r) },
+                  { id: newId(), title: draft.title, items: draft.items.map(({ done: _d, ...r }) => r) },
                 ]);
                 setDraft(null);
                 toast.success(tr("Plan saved"));

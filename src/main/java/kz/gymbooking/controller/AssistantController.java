@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import kz.gymbooking.assistant.AssistantService;
+import kz.gymbooking.assistant.ReplyLanguage;
 import kz.gymbooking.dto.AssistantMessageRequest;
 import kz.gymbooking.dto.AssistantMessageResponse;
 import kz.gymbooking.dto.AssistantReplyResponse;
@@ -33,7 +34,7 @@ public class AssistantController {
     @PostMapping("/messages")
     public AssistantReplyResponse send(@AuthenticationPrincipal Jwt jwt,
                                        @Valid @RequestBody AssistantMessageRequest req) {
-        return assistant.send(AuthUser.from(jwt), req.text());
+        return assistant.send(AuthUser.from(jwt), req.text(), ReplyLanguage.parse(req.lang()));
     }
 
     @GetMapping("/messages")
@@ -43,7 +44,7 @@ public class AssistantController {
     }
 
     @GetMapping("/suggestions")
-    public List<String> suggestions() {
-        return assistant.suggestions();
+    public List<String> suggestions(@RequestParam(required = false) String lang) {
+        return assistant.suggestions(ReplyLanguage.parse(lang));
     }
 }

@@ -110,12 +110,15 @@ function Login() {
             type="password"
             required
             placeholder={tr("Password")}
+            minLength={tab === "up" ? 8 : undefined}
+            maxLength={72}
             value={pw}
             onChange={(e) => {
               setPw(e.target.value);
               setErrMsg(null);
             }}
           />
+          {tab === "up" && <p className="-mt-1 text-xs text-muted-foreground">{tr("Password")}: {tr("8 to 72 characters")}</p>}
           {tab === "up" && (
             <select
               value={lang}
