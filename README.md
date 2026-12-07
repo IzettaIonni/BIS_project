@@ -176,3 +176,13 @@ mvn test
 - [`docs/01_requirements_and_rules.md`](docs/01_requirements_and_rules.md) — требования и бизнес-правила
 - [`docs/02_ui_flows.md`](docs/02_ui_flows.md) — пользовательские сценарии
 - [`docs/03_diagrams.md`](docs/03_diagrams.md) — диаграммы
+
+## Деплой
+
+Сайт: http://bis-project.izettaioni.fvds.ru (демо-аккаунты те же, что в таблице выше).
+
+Деплой делает GitHub Actions ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) при пуше в `master` форка `IzettaIonni/BIS_project`. Сначала прогоняются тесты бэкенда и сборка фронтенда, затем собираются образы `bis-project-api` и `bis-project-web`, копируются на сервер и запускаются через [`deploy/docker-compose.yml`](deploy/docker-compose.yml). В командном репозитории этот job пропускается, потому что ключ деплоя есть только в форке.
+
+Свежие демо-данные (расписание строится на 14 дней вперёд от момента загрузки): Actions → «test and deploy» → Run workflow с галочкой `reset_demo`. База будет удалена и заполнена заново, зарегистрированные пользователи пропадут.
+
+На сервере секреты лежат в `~/bis-project/.env`: `DB_PASSWORD`, `APP_JWT_SECRET` и `ANTHROPIC_API_KEY`. Если ключ пустой, ассистент отвечает запасными ответами. Домен и проксирование обслуживает общий Caddy в `~/edge`.

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { PageTitle } from "@/components/AppShell";
@@ -12,7 +13,12 @@ export const Route = createFileRoute("/schedule")({
 
 function Schedule() {
   const { t, tr, slots, bookings, book } = useApp();
-  const now = Date.now();
+  // Re-render every 30 s so a class disappears from the list once it starts.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const i = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(i);
+  }, []);
   const upcoming = slots.filter((s) => s.start > now).sort((a, b) => a.start - b.start);
 
   return (
