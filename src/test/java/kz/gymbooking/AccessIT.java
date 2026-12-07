@@ -213,6 +213,15 @@ class AccessIT extends IntegrationTest {
     }
 
     @Test
+    void adminCanCheckIn() throws Exception {
+        mvc.perform(post("/access/check-in").with(as(1, Role.ADMIN)).contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("token", "x"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.decision").value("DENIED"))
+                .andExpect(jsonPath("$.reason").value("TOKEN_INVALID"));
+    }
+
+    @Test
     void clientCannotCheckIn() throws Exception {
         mvc.perform(post("/access/check-in").with(as(17, Role.CLIENT)).contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("token", "x"))))

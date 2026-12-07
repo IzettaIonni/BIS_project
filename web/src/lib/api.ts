@@ -39,6 +39,22 @@ export type Page<T> = { items: T[]; total: number };
 export type ApiAssistantMessage = { id: number; role: "USER" | "ASSISTANT"; text: string; source?: "LLM" | "FALLBACK"; createdAt: string };
 export type CheckInResult = { decision: "GRANTED" | "DENIED"; reason?: string };
 
+export type ApiExercise = {
+  id: number;
+  name: string;
+  description?: string;
+  muscleGroups: { id: number; name: string; role: "PRIMARY" | "SECONDARY" }[];
+};
+export type ApiVisit = { id: number; userId: number; gate: string; checkedInAt: string; bookingId: number | null };
+export type ApiTrainer = { id: number; userId: number; fullName: string; specializations: string[] };
+export type ApiCheckIn = {
+  decision: "GRANTED" | "DENIED";
+  reason?: "TOKEN_INVALID" | "TOKEN_EXPIRED" | "TOKEN_ALREADY_USED" | "NO_ACTIVE_MEMBERSHIP" | "NO_VISITS_LEFT" | null;
+  user?: { id: number; fullName: string } | null;
+  membership?: ApiMembership | null;
+  booking?: ApiBooking | null;
+  visitId?: number | null;
+};
 export type ApiPlan = { id: number; name: string; durationDays: number; visitLimit: number | null; price: number };
 export type FieldError = { field: string; message: string };
 

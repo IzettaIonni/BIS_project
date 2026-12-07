@@ -546,7 +546,7 @@ paths:
     post:
       operationId: checkIn
       tags: [Access]
-      summary: Validate a scanned QR at reception / turnstile (STAFF)
+      summary: Validate a scanned QR at reception / turnstile (STAFF or ADMIN)
       description: |
         Always returns 200 with a decision, because "denied" is a normal business
         outcome for the scanner, not a protocol error.
@@ -563,7 +563,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CheckInResult' }
-        '403': { $ref: '#/components/responses/Forbidden' }   # caller is not STAFF
+        '403': { $ref: '#/components/responses/Forbidden' }   # caller is not STAFF or ADMIN
 
   /access/visits:
     get:

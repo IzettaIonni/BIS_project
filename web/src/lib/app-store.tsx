@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { translate, type Language } from "@/lib/localization";
 import { toast } from "sonner";
-import { api, ApiError, errorText, hasSession, setErrorLanguage, setTokens, type ApiBooking, type ApiClass, type ApiMembership, type ApiRole, type ApiUser, type CheckInResult, type Page, type TokenPair } from "@/lib/api";
-import { BADGES, EXERCISES, PLANS, exMuscle, type Exercise, type Plan, type PlanItem } from "@/lib/mock";
+import { api, ApiError, errorText, hasSession, setErrorLanguage, setTokens, type ApiBooking, type ApiClass, type ApiExercise, type ApiMembership, type ApiRole, type ApiUser, type CheckInResult, type Page, type TokenPair } from "@/lib/api";
+import { BADGES, EXERCISES, MUSCLES, PLANS, exMuscle, type Exercise, type MuscleGroup, type Plan, type PlanItem } from "@/lib/mock";
 import { newId } from "@/lib/utils";
 
 export type Lang = Language;
@@ -255,6 +255,8 @@ type Store = {
   /** one-time QR token for check-in (POST /access/qr-token) */
   issueQrToken: () => Promise<string | null>;
   buyMembership: (planId: number) => Promise<boolean>;
+  /** Backend role of the signed-in user (the UI only knows Member / Admin). */
+  apiRole: ApiRole | null;
   /** true once the stored session (if any) has been checked against the backend */
   authReady: boolean;
   users: StoredUser[];
@@ -401,6 +403,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => writeJson(STORAGE_KEYS.completedByUser, completedByUser), [completedByUser]);
   useEffect(() => writeJson(STORAGE_KEYS.activeByUser, activeByUser), [activeByUser]);
   useEffect(() => writeJson(STORAGE_KEYS.gamificationByUser, gamificationByUser), [gamificationByUser]);
+
+  // Exercise catalog comes from the backend (/exercises). Built-in plans refer to the demo ids (e1…),
+  // so a database exercise with the same name keeps that id; demo-only exercises stay after it.
+  useEffect(() => {
+    api<ApiExercise[]>("/exercises")
+      .then((list) => {
+        if (list.length === 0) return;
+        const demoByName = new Map(EXERCISES.map((e) => [e.name.toLowerCase(), e]));
+        const fromDb: Exercise[] = list.map((x) => {
+          const primary = (x.muscleGroups.find((m) => m.role === "PRIMARY") ?? x.muscleGroups[0])?.name;
+          const muscle: MuscleGroup = (MUSCLES as readonly string[]).includes(primary ?? "") ? (primary as MuscleGroup) : "Chest";
+          return { id: demoByName.get(x.name.toLowerCase())?.id ?? `db${x.id}`, name: x.name, muscle };
+        });
+        const dbNames = new Set(fromDb.map((e) => e.name.toLowerCase()));
+        setExercisesState([...fromDb, ...EXERCISES.filter((e) => !dbNames.has(e.name.toLowerCase()))]);
+      })
+      .catch(() => undefined);
+  }, []);
 
   const loadMembership = useCallback(async () => {
     try {
@@ -865,6 +885,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     loading,
     membershipInfo,
     buyMembership,
+    apiRole: me?.role ?? null,
     issueQrToken,
     authReady,
     users,

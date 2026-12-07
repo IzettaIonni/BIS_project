@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { QrCode } from "lucide-react";
+import { Copy, QrCode } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -8,7 +8,7 @@ import { PageTitle } from "@/components/AppShell";
 import { fmtTime, H, qrState, useApp, type BookingStatus } from "@/lib/app-store";
 import { pageHead } from "@/lib/head";
 import { locales } from "@/lib/localization";
-import { cn } from "@/lib/utils";
+import { cn, copyText } from "@/lib/utils";
 
 export const Route = createFileRoute("/bookings")({
   head: pageHead("My bookings", "Manage bookings and check in by QR within 1 hour of start."),
@@ -39,7 +39,7 @@ function FakeQr({ seed }: { seed: string }) {
 }
 
 function Bookings() {
-  const { t, tr, lang, bookings, slots, cancelBooking, confirmBooking, issueQrToken, loading, streak } = useApp();
+  const { t, tr, lang, bookings, slots, cancelBooking, issueQrToken, loading } = useApp();
   const [now, setNow] = useState(() => Date.now());
   const [qr, setQr] = useState<string | null>(null);
   const [qrToken, setQrToken] = useState<string | null>(null);
@@ -79,6 +79,13 @@ function Bookings() {
   return (
     <>
       <PageTitle title={t("bookings")} sub={tr("QR check-in opens exactly 1 hour before start and closes at start.")} />
+      {/* The gym entry itself does not need a booking: an entry QR is available at any time. */}
+      <div className="mb-4 flex justify-end">
+        <Button variant="secondary" onClick={() => setQr("entry")}>
+          <QrCode />
+          {tr("QR for gym entry")}
+        </Button>
+      </div>
       <div className="space-y-3">
         {loading && rows.length === 0 && (
           <div className="space-y-3">
@@ -143,19 +150,21 @@ function Bookings() {
           <p className="text-center text-xs text-muted-foreground">
             {tr("Single-use code · show at reception")} · 60 s
           </p>
+          {qrToken && (
+            <div className="rounded-lg bg-muted p-2 font-mono text-[10px] leading-snug break-all text-muted-foreground select-all">
+              {qrToken}
+            </div>
+          )}
           <Button
             variant="success"
             disabled={!qrToken}
             onClick={async () => {
-              if (!qr || !qrToken) return;
-              const ok = await confirmBooking(qr, qrToken);
-              setQr(null);
-              if (ok) {
-                toast.success(`+50 ${tr("XP Earned! Streak extended to")} ${Math.max(1, streak)} ${tr("days")}`);
-              }
+              if (!qrToken) return;
+              if (await copyText(qrToken)) toast.success(tr("Code copied — paste it in the reception scanner"));
             }}
           >
-            {tr("Demo: confirm scan")}
+            <Copy />
+            {tr("Copy code for reception")}
           </Button>
         </DialogContent>
       </Dialog>

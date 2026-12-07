@@ -39,7 +39,7 @@ public class AccessController {
     }
 
     @PostMapping("/check-in")
-    @PreAuthorize("hasRole('STAFF')")
+    @PreAuthorize("hasAnyRole('STAFF','ADMIN')")
     public CheckInResponse checkIn(@Valid @RequestBody CheckInRequest req) {
         return access.checkIn(req);
     }
