@@ -4,6 +4,9 @@
 *.iml
 .vscode/
 
+# Vercel CLI project link
+.vercel/
+
 # Backend (Maven)
 target/
 

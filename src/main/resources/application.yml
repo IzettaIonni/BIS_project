@@ -51,8 +51,8 @@ app:
     base-url: https://api.anthropic.com
     gemini:
       api-key: ${GEMINI_API_KEY:}
-      # Alias for Google's current Flash model, available on the free tier.
-      model: ${GEMINI_MODEL:gemini-flash-latest}
+      # Alias for Google's current Flash-Lite model: on the free tier the full Flash is often overloaded (503).
+      model: ${GEMINI_MODEL:gemini-flash-lite-latest}
       # Newer Flash models think before answering and that counts here, so leave room.
       max-tokens: 4096
       # Google blocks the API from some regions (the demo server is in Russia); then point this at a proxy.

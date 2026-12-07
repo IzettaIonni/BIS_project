@@ -16,6 +16,9 @@ Google не принимает запросы к Gemini API из России, �
 
 ## Вариант 2. Vercel (без своего домена, `*.vercel.app` из России открывается)
 
+Сейчас демо-сервер ходит через `https://bis-gemini-proxy.vercel.app` (проект `bis-gemini-proxy`).
+Модель `gemini-flash-lite-latest`: полная Flash на бесплатном тарифе часто отвечает `503 UNAVAILABLE`.
+
 1. Создать репозиторий с одним файлом `vercel.json` из папки `vercel/` (или загрузить
    папку через `npx vercel deploy --prod`).
 2. Импортировать его в Vercel (Add New → Project), без настроек, Deploy.
