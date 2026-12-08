@@ -133,6 +133,16 @@ BEGIN
     END IF;
 END $$;
 
+INSERT INTO badges (code, name, description)
+VALUES
+    ('FIRST_WORKOUT', 'First workout', 'Completed the first workout'),
+    ('WORKOUT_STREAK_7', 'Seven-workout streak', 'Completed workouts for 7 consecutive days'),
+    ('FIRST_CLASS_ATTENDANCE', 'First class', 'Attended the first gym class'),
+    ('CLASS_STREAK_5', 'Five-class streak', 'Attended gym classes for 5 consecutive days')
+ON CONFLICT (code) DO UPDATE
+SET name = EXCLUDED.name,
+    description = EXCLUDED.description;
+
 -- Demo data for GET /demo/training-chart (team's training module): one user with a month of workouts.
 INSERT INTO users (email, password_hash, full_name, role, created_at)
 SELECT 'demo-chart@gym.local', '$2a$10$taz6cJqkTFnPh4hvFICC7.KoGY7Fla4QaP/Cljo9xLWLdoKrAUP.u', 'Demo Chart User', 'CLIENT', now()
