@@ -1,0 +1,231 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1820" height="1250" viewBox="0 0 1820 1250" font-family="Helvetica, Arial, sans-serif">
+<rect width="1820" height="1250" fill="#ffffff"/>
+<text x="910.0" y="40" font-size="32" font-weight="bold" fill="#1f2430" text-anchor="middle" >ER Diagram - MusclesPro database (PostgreSQL)</text>
+<defs><marker id="one" viewBox="0 0 30 30" refX="30" refY="15" markerWidth="30" markerHeight="30" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M30 15 H0 M18 5 V25 M24 5 V25" stroke="#1f2430" stroke-width="2" fill="none"/></marker><marker id="zeroOne" viewBox="0 0 30 30" refX="30" refY="15" markerWidth="30" markerHeight="30" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M30 15 H16 M23 5 V25" stroke="#1f2430" stroke-width="2" fill="none"/><circle cx="10" cy="15" r="5" fill="#fff" stroke="#1f2430" stroke-width="2"/></marker><marker id="many" viewBox="0 0 30 30" refX="30" refY="15" markerWidth="30" markerHeight="30" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 15 H30 M16 15 L30 4 M16 15 L30 26" stroke="#1f2430" stroke-width="2" fill="none"/><circle cx="9" cy="15" r="5" fill="#fff" stroke="#1f2430" stroke-width="2"/></marker></defs>
+<path d="M210 248 V380" fill="none" stroke="#1f2430" stroke-width="2" marker-start="url(#one)" marker-end="url(#many)"/><text x="220" y="318" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start" font-style="italic">has</text>
+<path d="M500 470 H380" fill="none" stroke="#1f2430" stroke-width="2" marker-start="url(#one)" marker-end="url(#many)"/><text x="420" y="460" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start" font-style="italic">buys</text>
+<path d="M690 380 V160 H960" fill="none" stroke="#1f2430" stroke-width="2" marker-start="url(#one)" marker-end="url(#zeroOne)"/><text x="760" y="150" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start" font-style="italic">is a</text>
+<path d="M1300 160 H1600 V380" fill="none" stroke="#1f2430" stroke-width="2" marker-start="url(#one)" marker-end="url(#many)"/><text x="1440" y="150" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start" font-style="italic">leads</text>
+<path d="M880 470 H960" fill="none" stroke="#1f2430" stroke-width="2" marker-start="url(#one)" marker-end="url(#many)"/><text x="896" y="460" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start" font-style="italic">makes</text>
+<path d="M1420 470 H1300" fill="none" stroke="#1f2430" stroke-width="2" marker-start="url(#one)" marker-end="url(#many)"/><text x="1346" y="460" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start" font-style="italic">has</text>
+<path d="M500 560 H450 V920 H380" fill="none" stroke="#1f2430" stroke-width="2" marker-start="url(#one)" marker-end="url(#many)"/><text x="388" y="910" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start" font-style="italic">writes</text>
+<path d="M690 610 V820" fill="none" stroke="#1f2430" stroke-width="2" marker-start="url(#one)" marker-end="url(#many)"/><text x="700" y="720" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start" font-style="italic">owns</text>
+<path d="M880 920 H960" fill="none" stroke="#1f2430" stroke-width="2" marker-start="url(#one)" marker-end="url(#many)"/><text x="894" y="910" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start" font-style="italic">sends</text>
+<path d="M880 580 H920 V860 H960" fill="none" stroke="#1f2430" stroke-width="2" marker-start="url(#one)" marker-end="url(#many)"/><text x="926" y="700" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start" font-style="italic">has</text>
+<path d="M1130 610 V760 H1580 V820" fill="none" stroke="#1f2430" stroke-width="2" marker-start="url(#zeroOne)" marker-end="url(#many)"/><text x="1290" y="750" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start" font-style="italic">used for</text>
+<path d="M500 600 H470 V1200 H1640 V998" fill="none" stroke="#1f2430" stroke-width="2" marker-start="url(#one)" marker-end="url(#many)"/><text x="1000" y="1190" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start" font-style="italic">enters gym</text>
+<rect x="40" y="70" width="340" height="178" rx="8" fill="#ffffff" stroke="#1f2430" stroke-width="2"/>
+<path d="M40 78 a8 8 0 0 1 8 -8 h324 a8 8 0 0 1 8 8 v30 h-340 z" fill="#e8611f"/>
+<text x="210.0" y="96" font-size="19" font-weight="bold" fill="#ffffff" text-anchor="middle" >membership_plans</text>
+<rect x="48" y="113" width="32" height="20" rx="4" fill="#b45309"/>
+<text x="64" y="128" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >PK</text>
+<text x="88" y="128" font-size="16" font-weight="bold" fill="#1f2430" text-anchor="start" >id</text>
+<text x="370" y="128" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >bigint</text>
+<text x="88" y="154" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >name</text>
+<text x="370" y="154" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<text x="88" y="180" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >duration_days</text>
+<text x="370" y="180" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >int</text>
+<text x="88" y="206" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >visit_limit</text>
+<text x="370" y="206" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >int, null</text>
+<text x="88" y="232" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >price</text>
+<text x="370" y="232" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >int</text>
+<rect x="960" y="70" width="340" height="152" rx="8" fill="#ffffff" stroke="#1f2430" stroke-width="2"/>
+<path d="M960 78 a8 8 0 0 1 8 -8 h324 a8 8 0 0 1 8 8 v30 h-340 z" fill="#e8611f"/>
+<text x="1130.0" y="96" font-size="19" font-weight="bold" fill="#ffffff" text-anchor="middle" >trainers</text>
+<rect x="968" y="113" width="32" height="20" rx="4" fill="#b45309"/>
+<text x="984" y="128" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >PK</text>
+<text x="1008" y="128" font-size="16" font-weight="bold" fill="#1f2430" text-anchor="start" >id</text>
+<text x="1290" y="128" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >bigint</text>
+<rect x="968" y="139" width="32" height="20" rx="4" fill="#2563eb"/>
+<text x="984" y="154" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >FK</text>
+<text x="1008" y="154" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >user_id</text>
+<text x="1290" y="154" font-size="14" font-weight="normal" fill="#2563eb" text-anchor="end" >→ users</text>
+<text x="1008" y="180" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >bio</text>
+<text x="1290" y="180" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >text</text>
+<text x="1008" y="206" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >photo_url</text>
+<text x="1290" y="206" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<rect x="40" y="380" width="340" height="230" rx="8" fill="#ffffff" stroke="#1f2430" stroke-width="2"/>
+<path d="M40 388 a8 8 0 0 1 8 -8 h324 a8 8 0 0 1 8 8 v30 h-340 z" fill="#e8611f"/>
+<text x="210.0" y="406" font-size="19" font-weight="bold" fill="#ffffff" text-anchor="middle" >memberships</text>
+<rect x="48" y="423" width="32" height="20" rx="4" fill="#b45309"/>
+<text x="64" y="438" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >PK</text>
+<text x="88" y="438" font-size="16" font-weight="bold" fill="#1f2430" text-anchor="start" >id</text>
+<text x="370" y="438" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >bigint</text>
+<rect x="48" y="449" width="32" height="20" rx="4" fill="#2563eb"/>
+<text x="64" y="464" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >FK</text>
+<text x="88" y="464" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >client_id</text>
+<text x="370" y="464" font-size="14" font-weight="normal" fill="#2563eb" text-anchor="end" >→ users</text>
+<rect x="48" y="475" width="32" height="20" rx="4" fill="#2563eb"/>
+<text x="64" y="490" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >FK</text>
+<text x="88" y="490" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >plan_id</text>
+<text x="370" y="490" font-size="14" font-weight="normal" fill="#2563eb" text-anchor="end" >→ membership_plans</text>
+<text x="88" y="516" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >start_date</text>
+<text x="370" y="516" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >date</text>
+<text x="88" y="542" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >end_date</text>
+<text x="370" y="542" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >date</text>
+<text x="88" y="568" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >visits_left</text>
+<text x="370" y="568" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >int, null</text>
+<text x="88" y="594" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >status</text>
+<text x="370" y="594" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<rect x="500" y="380" width="380" height="230" rx="8" fill="#ffffff" stroke="#1f2430" stroke-width="2"/>
+<path d="M500 388 a8 8 0 0 1 8 -8 h364 a8 8 0 0 1 8 8 v30 h-380 z" fill="#e8611f"/>
+<text x="690.0" y="406" font-size="19" font-weight="bold" fill="#ffffff" text-anchor="middle" >users</text>
+<rect x="508" y="423" width="32" height="20" rx="4" fill="#b45309"/>
+<text x="524" y="438" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >PK</text>
+<text x="548" y="438" font-size="16" font-weight="bold" fill="#1f2430" text-anchor="start" >id</text>
+<text x="870" y="438" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >bigint</text>
+<rect x="508" y="449" width="32" height="20" rx="4" fill="#2563eb"/>
+<text x="524" y="464" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >UK</text>
+<text x="548" y="464" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >email</text>
+<text x="870" y="464" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<text x="548" y="490" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >password_hash</text>
+<text x="870" y="490" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<text x="548" y="516" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >full_name</text>
+<text x="870" y="516" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<text x="548" y="542" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >phone</text>
+<text x="870" y="542" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<text x="548" y="568" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >role</text>
+<text x="870" y="568" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >CLIENT/STAFF/ADMIN/TRAINER</text>
+<text x="548" y="594" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >created_at</text>
+<text x="870" y="594" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >timestamptz</text>
+<rect x="960" y="380" width="340" height="230" rx="8" fill="#ffffff" stroke="#1f2430" stroke-width="2"/>
+<path d="M960 388 a8 8 0 0 1 8 -8 h324 a8 8 0 0 1 8 8 v30 h-340 z" fill="#e8611f"/>
+<text x="1130.0" y="406" font-size="19" font-weight="bold" fill="#ffffff" text-anchor="middle" >bookings</text>
+<rect x="968" y="423" width="32" height="20" rx="4" fill="#b45309"/>
+<text x="984" y="438" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >PK</text>
+<text x="1008" y="438" font-size="16" font-weight="bold" fill="#1f2430" text-anchor="start" >id</text>
+<text x="1290" y="438" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >bigint</text>
+<rect x="968" y="449" width="32" height="20" rx="4" fill="#2563eb"/>
+<text x="984" y="464" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >FK</text>
+<text x="1008" y="464" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >client_id</text>
+<text x="1290" y="464" font-size="14" font-weight="normal" fill="#2563eb" text-anchor="end" >→ users</text>
+<rect x="968" y="475" width="32" height="20" rx="4" fill="#2563eb"/>
+<text x="984" y="490" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >FK</text>
+<text x="1008" y="490" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >class_id</text>
+<text x="1290" y="490" font-size="14" font-weight="normal" fill="#2563eb" text-anchor="end" >→ gym_classes</text>
+<text x="1008" y="516" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >status</text>
+<text x="1290" y="516" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<text x="1008" y="542" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >booked_at</text>
+<text x="1290" y="542" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >timestamptz</text>
+<text x="1008" y="568" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >checked_in_at</text>
+<text x="1290" y="568" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >timestamptz</text>
+<text x="1008" y="594" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >idempotency_key</text>
+<text x="1290" y="594" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >uuid</text>
+<rect x="1420" y="380" width="360" height="282" rx="8" fill="#ffffff" stroke="#1f2430" stroke-width="2"/>
+<path d="M1420 388 a8 8 0 0 1 8 -8 h344 a8 8 0 0 1 8 8 v30 h-360 z" fill="#e8611f"/>
+<text x="1600.0" y="406" font-size="19" font-weight="bold" fill="#ffffff" text-anchor="middle" >gym_classes</text>
+<rect x="1428" y="423" width="32" height="20" rx="4" fill="#b45309"/>
+<text x="1444" y="438" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >PK</text>
+<text x="1468" y="438" font-size="16" font-weight="bold" fill="#1f2430" text-anchor="start" >id</text>
+<text x="1770" y="438" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >bigint</text>
+<rect x="1428" y="449" width="32" height="20" rx="4" fill="#2563eb"/>
+<text x="1444" y="464" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >FK</text>
+<text x="1468" y="464" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >trainer_id</text>
+<text x="1770" y="464" font-size="14" font-weight="normal" fill="#2563eb" text-anchor="end" >→ trainers</text>
+<text x="1468" y="490" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >name</text>
+<text x="1770" y="490" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<text x="1468" y="516" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >type</text>
+<text x="1770" y="516" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<text x="1468" y="542" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >start_time</text>
+<text x="1770" y="542" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >timestamptz</text>
+<text x="1468" y="568" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >end_time</text>
+<text x="1770" y="568" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >timestamptz</text>
+<text x="1468" y="594" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >room</text>
+<text x="1770" y="594" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<text x="1468" y="620" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >capacity</text>
+<text x="1770" y="620" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >int</text>
+<text x="1468" y="646" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >status</text>
+<text x="1770" y="646" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<rect x="40" y="820" width="340" height="204" rx="8" fill="#ffffff" stroke="#1f2430" stroke-width="2"/>
+<path d="M40 828 a8 8 0 0 1 8 -8 h324 a8 8 0 0 1 8 8 v30 h-340 z" fill="#e8611f"/>
+<text x="210.0" y="846" font-size="19" font-weight="bold" fill="#ffffff" text-anchor="middle" >assistant_messages</text>
+<rect x="48" y="863" width="32" height="20" rx="4" fill="#b45309"/>
+<text x="64" y="878" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >PK</text>
+<text x="88" y="878" font-size="16" font-weight="bold" fill="#1f2430" text-anchor="start" >id</text>
+<text x="370" y="878" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >bigint</text>
+<rect x="48" y="889" width="32" height="20" rx="4" fill="#2563eb"/>
+<text x="64" y="904" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >FK</text>
+<text x="88" y="904" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >user_id</text>
+<text x="370" y="904" font-size="14" font-weight="normal" fill="#2563eb" text-anchor="end" >→ users</text>
+<text x="88" y="930" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >role</text>
+<text x="370" y="930" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >USER/ASSISTANT</text>
+<text x="88" y="956" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >text</text>
+<text x="370" y="956" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >text</text>
+<text x="88" y="982" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >source</text>
+<text x="370" y="982" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >LLM/FALLBACK</text>
+<text x="88" y="1008" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >created_at</text>
+<text x="370" y="1008" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >timestamptz</text>
+<rect x="500" y="820" width="380" height="204" rx="8" fill="#ffffff" stroke="#1f2430" stroke-width="2"/>
+<path d="M500 828 a8 8 0 0 1 8 -8 h364 a8 8 0 0 1 8 8 v30 h-380 z" fill="#e8611f"/>
+<text x="690.0" y="846" font-size="19" font-weight="bold" fill="#ffffff" text-anchor="middle" >devices</text>
+<rect x="508" y="863" width="32" height="20" rx="4" fill="#b45309"/>
+<text x="524" y="878" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >PK</text>
+<text x="548" y="878" font-size="16" font-weight="bold" fill="#1f2430" text-anchor="start" >id</text>
+<text x="870" y="878" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >bigint</text>
+<rect x="508" y="889" width="32" height="20" rx="4" fill="#2563eb"/>
+<text x="524" y="904" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >FK</text>
+<text x="548" y="904" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >user_id</text>
+<text x="870" y="904" font-size="14" font-weight="normal" fill="#2563eb" text-anchor="end" >→ users</text>
+<text x="548" y="930" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >provider</text>
+<text x="870" y="930" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<text x="548" y="956" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >name</text>
+<text x="870" y="956" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<text x="548" y="982" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >status</text>
+<text x="870" y="982" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<text x="548" y="1008" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >last_sync_at</text>
+<text x="870" y="1008" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >timestamptz</text>
+<rect x="960" y="820" width="340" height="230" rx="8" fill="#ffffff" stroke="#1f2430" stroke-width="2"/>
+<path d="M960 828 a8 8 0 0 1 8 -8 h324 a8 8 0 0 1 8 8 v30 h-340 z" fill="#e8611f"/>
+<text x="1130.0" y="846" font-size="19" font-weight="bold" fill="#ffffff" text-anchor="middle" >metrics</text>
+<rect x="968" y="863" width="32" height="20" rx="4" fill="#b45309"/>
+<text x="984" y="878" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >PK</text>
+<text x="1008" y="878" font-size="16" font-weight="bold" fill="#1f2430" text-anchor="start" >id</text>
+<text x="1290" y="878" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >bigint</text>
+<rect x="968" y="889" width="32" height="20" rx="4" fill="#2563eb"/>
+<text x="984" y="904" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >FK</text>
+<text x="1008" y="904" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >user_id</text>
+<text x="1290" y="904" font-size="14" font-weight="normal" fill="#2563eb" text-anchor="end" >→ users</text>
+<rect x="968" y="915" width="32" height="20" rx="4" fill="#2563eb"/>
+<text x="984" y="930" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >FK</text>
+<text x="1008" y="930" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >device_id</text>
+<text x="1290" y="930" font-size="14" font-weight="normal" fill="#2563eb" text-anchor="end" >→ devices</text>
+<text x="1008" y="956" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >type</text>
+<text x="1290" y="956" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<text x="1008" y="982" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >value</text>
+<text x="1290" y="982" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >double</text>
+<text x="1008" y="1008" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >unit</text>
+<text x="1290" y="1008" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<text x="1008" y="1034" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >recorded_at</text>
+<text x="1290" y="1034" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >timestamptz</text>
+<rect x="1420" y="820" width="360" height="178" rx="8" fill="#ffffff" stroke="#1f2430" stroke-width="2"/>
+<path d="M1420 828 a8 8 0 0 1 8 -8 h344 a8 8 0 0 1 8 8 v30 h-360 z" fill="#e8611f"/>
+<text x="1600.0" y="846" font-size="19" font-weight="bold" fill="#ffffff" text-anchor="middle" >visits</text>
+<rect x="1428" y="863" width="32" height="20" rx="4" fill="#b45309"/>
+<text x="1444" y="878" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >PK</text>
+<text x="1468" y="878" font-size="16" font-weight="bold" fill="#1f2430" text-anchor="start" >id</text>
+<text x="1770" y="878" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >bigint</text>
+<rect x="1428" y="889" width="32" height="20" rx="4" fill="#2563eb"/>
+<text x="1444" y="904" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >FK</text>
+<text x="1468" y="904" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >user_id</text>
+<text x="1770" y="904" font-size="14" font-weight="normal" fill="#2563eb" text-anchor="end" >→ users</text>
+<rect x="1428" y="915" width="32" height="20" rx="4" fill="#2563eb"/>
+<text x="1444" y="930" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >FK</text>
+<text x="1468" y="930" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >booking_id</text>
+<text x="1770" y="930" font-size="14" font-weight="normal" fill="#2563eb" text-anchor="end" >→ bookings, null</text>
+<text x="1468" y="956" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >gate</text>
+<text x="1770" y="956" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >varchar</text>
+<text x="1468" y="982" font-size="16" font-weight="normal" fill="#1f2430" text-anchor="start" >checked_in_at</text>
+<text x="1770" y="982" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="end" >timestamptz</text>
+<text x="40" y="1144" font-size="15" font-weight="bold" fill="#1f2430" text-anchor="start" >Notation (crow's foot):</text>
+<path d="M40 1168 H110" stroke="#1f2430" stroke-width="2" marker-end="url(#one)"/>
+<text x="120" y="1174" font-size="15" font-weight="normal" fill="#5b6475" text-anchor="start" >exactly one</text>
+<path d="M240 1168 H310" stroke="#1f2430" stroke-width="2" marker-end="url(#zeroOne)"/>
+<text x="320" y="1174" font-size="15" font-weight="normal" fill="#5b6475" text-anchor="start" >zero or one</text>
+<path d="M40 1202 H110" stroke="#1f2430" stroke-width="2" marker-end="url(#many)"/>
+<text x="120" y="1208" font-size="15" font-weight="normal" fill="#5b6475" text-anchor="start" >zero or many</text>
+<rect x="240" y="1190" width="32" height="20" rx="4" fill="#b45309"/>
+<text x="256" y="1205" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >PK</text>
+<rect x="280" y="1190" width="32" height="20" rx="4" fill="#2563eb"/>
+<text x="296" y="1205" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" >FK</text>
+<text x="320" y="1206" font-size="15" font-weight="normal" fill="#5b6475" text-anchor="start" >keys</text>
+</svg>

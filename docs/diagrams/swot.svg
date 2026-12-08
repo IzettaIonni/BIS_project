@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1240" viewBox="0 0 1600 1240" font-family="Helvetica, Arial, sans-serif">
+<rect width="1600" height="1240" fill="#ffffff"/>
+<text x="800.0" y="62" font-size="34" font-weight="bold" fill="#1f2430" text-anchor="middle" >SWOT Analysis - MusclesPro gym booking system</text>
+<rect x="40" y="110" width="740" height="420" rx="14" fill="#eaf7ef" stroke="#1f9d55" stroke-width="2"/>
+<path d="M40 124 a14 14 0 0 1 14 -14 h712 a14 14 0 0 1 14 14 v50 h-740 z" fill="#1f9d55"/>
+<text x="64" y="154" font-size="26" font-weight="bold" fill="#ffffff" text-anchor="start" >STRENGTHS</text>
+<text x="756" y="152" font-size="17" font-weight="normal" fill="#ffffff" text-anchor="end" >Internal · helpful</text>
+<circle cx="74" cy="207" r="5" fill="#1f9d55"/>
+<text x="90" y="214" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >One system for schedule, bookings, memberships</text>
+<text x="90" y="252" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >and gym entry</text>
+<circle cx="74" cy="283" r="5" fill="#1f9d55"/>
+<text x="90" y="290" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >Single-use QR entry code (5 min) - a screenshot</text>
+<text x="90" y="328" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >cannot be reused</text>
+<circle cx="74" cy="359" r="5" fill="#1f9d55"/>
+<text x="90" y="366" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >AI coach answers from the member's own data,</text>
+<text x="90" y="404" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >with a rule-based fallback</text>
+<circle cx="74" cy="435" r="5" fill="#1f9d55"/>
+<text x="90" y="442" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >Three interface languages: English, Russian, Kazakh</text>
+<circle cx="74" cy="473" r="5" fill="#1f9d55"/>
+<text x="90" y="480" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >224 automated tests, CI/CD auto-deploy to a server</text>
+<rect x="820" y="110" width="740" height="420" rx="14" fill="#fdeeee" stroke="#d64545" stroke-width="2"/>
+<path d="M820 124 a14 14 0 0 1 14 -14 h712 a14 14 0 0 1 14 14 v50 h-740 z" fill="#d64545"/>
+<text x="844" y="154" font-size="26" font-weight="bold" fill="#ffffff" text-anchor="start" >WEAKNESSES</text>
+<text x="1536" y="152" font-size="17" font-weight="normal" fill="#ffffff" text-anchor="end" >Internal · harmful</text>
+<circle cx="854" cy="207" r="5" fill="#d64545"/>
+<text x="870" y="214" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >No real payments: memberships are activated</text>
+<text x="870" y="252" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >in demo mode</text>
+<circle cx="854" cy="283" r="5" fill="#d64545"/>
+<text x="870" y="290" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >Workouts, XP and badges live only in the browser</text>
+<circle cx="854" cy="321" r="5" fill="#d64545"/>
+<text x="870" y="328" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >One VPS, plain HTTP, no monitoring or backups</text>
+<circle cx="854" cy="359" r="5" fill="#d64545"/>
+<text x="870" y="366" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >AI runs on a free tier through a proxy</text>
+<text x="870" y="404" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >(Gemini is blocked in the server's region)</text>
+<circle cx="854" cy="435" r="5" fill="#d64545"/>
+<text x="870" y="442" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >Reception pastes the code: no camera QR scanning</text>
+<rect x="40" y="560" width="740" height="420" rx="14" fill="#ecf2fe" stroke="#2563eb" stroke-width="2"/>
+<path d="M40 574 a14 14 0 0 1 14 -14 h712 a14 14 0 0 1 14 14 v50 h-740 z" fill="#2563eb"/>
+<text x="64" y="604" font-size="26" font-weight="bold" fill="#ffffff" text-anchor="start" >OPPORTUNITIES</text>
+<text x="756" y="602" font-size="17" font-weight="normal" fill="#ffffff" text-anchor="end" >External · helpful</text>
+<circle cx="74" cy="657" r="5" fill="#2563eb"/>
+<text x="90" y="664" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >Local online payments (e.g. Kaspi Pay)</text>
+<circle cx="74" cy="695" r="5" fill="#2563eb"/>
+<text x="90" y="702" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >Mobile app: camera scanning, push reminders</text>
+<circle cx="74" cy="733" r="5" fill="#2563eb"/>
+<text x="90" y="740" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >Real wearables: Apple Health, Google Fit</text>
+<circle cx="74" cy="771" r="5" fill="#2563eb"/>
+<text x="90" y="778" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >SaaS for gym chains with several branches</text>
+<circle cx="74" cy="809" r="5" fill="#2563eb"/>
+<text x="90" y="816" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >Owner analytics: attendance and peak-hour</text>
+<text x="90" y="854" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >forecasts to plan trainers and halls</text>
+<rect x="820" y="560" width="740" height="420" rx="14" fill="#f3eefe" stroke="#7c3aed" stroke-width="2"/>
+<path d="M820 574 a14 14 0 0 1 14 -14 h712 a14 14 0 0 1 14 14 v50 h-740 z" fill="#7c3aed"/>
+<text x="844" y="604" font-size="26" font-weight="bold" fill="#ffffff" text-anchor="start" >THREATS</text>
+<text x="1536" y="602" font-size="17" font-weight="normal" fill="#ffffff" text-anchor="end" >External · harmful</text>
+<circle cx="854" cy="657" r="5" fill="#7c3aed"/>
+<text x="870" y="664" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >Strong competitors: fitness aggregators and</text>
+<text x="870" y="702" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >ready-made gym CRMs</text>
+<circle cx="854" cy="733" r="5" fill="#7c3aed"/>
+<text x="870" y="740" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >Personal and health data laws (Kazakhstan's</text>
+<text x="870" y="778" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >Law on Personal Data and its Protection)</text>
+<circle cx="854" cy="809" r="5" fill="#7c3aed"/>
+<text x="870" y="816" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >AI provider risk: price changes, regional blocks</text>
+<circle cx="854" cy="847" r="5" fill="#7c3aed"/>
+<text x="870" y="854" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >Staff resistance to change from paper or Excel</text>
+<circle cx="854" cy="885" r="5" fill="#7c3aed"/>
+<text x="870" y="892" font-size="20" font-weight="normal" fill="#1f2430" text-anchor="start" >Attacks on a public service with weak setup</text>
+<rect x="40" y="1010" width="1520" height="200" rx="14" fill="#1f2430"/>
+<text x="68" y="1058" font-size="28" font-weight="bold" fill="#ffb08a" text-anchor="start" >DECISION:  GO - launch a pilot in one gym</text>
+<text x="68" y="1100" font-size="19" font-weight="normal" fill="#e8ebf2" text-anchor="start" >Strengths cover the full member journey and the core is tested, so the product is ready for real users.</text>
+<text x="68" y="1130" font-size="19" font-weight="normal" fill="#e8ebf2" text-anchor="start" >Before the pilot fix the critical weaknesses: real payments, HTTPS, server-side workout data, backups.</text>
+<text x="68" y="1160" font-size="19" font-weight="normal" fill="#e8ebf2" text-anchor="start" >Answer the threats with personal-data compliance and an AI layer that can switch provider or fall back.</text>
+<text x="68" y="1190" font-size="19" font-weight="normal" fill="#e8ebf2" text-anchor="start" >Then use the opportunities: a mobile app with camera scanning, and scale to gym chains as a SaaS.</text>
+</svg>
