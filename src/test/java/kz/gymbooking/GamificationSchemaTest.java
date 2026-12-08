@@ -11,7 +11,7 @@ import kz.gymbooking.support.DatabaseTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 
-/** Team's gamification schema checks, ported onto the Flyway schema (V2). */
+/** Team's gamification schema checks, ported onto the Flyway schema (V3). */
 class GamificationSchemaTest extends DatabaseTest {
 
     private long user(String email, String role) {
@@ -44,29 +44,41 @@ class GamificationSchemaTest extends DatabaseTest {
                 VALUES (?, now(), 40, 'COMPLETED') RETURNING id
                 """, Long.class, client);
 
-        jdbc.update("INSERT INTO user_point_transactions (user_id, points, reason, booking_id) VALUES (?, 10, 'CLASS_ATTENDED', ?)",
-                client, bookingId);
-        jdbc.update("INSERT INTO user_point_transactions (user_id, points, reason, workout_session_id) VALUES (?, 25, 'WORKOUT_COMPLETED', ?)",
-                client, workoutId);
         jdbc.update("""
-                INSERT INTO user_streaks (user_id, streak_type, current_count, best_count, started_on, last_activity_on,
-                                          last_workout_session_id)
+                INSERT INTO user_point_transactions (user_id, points, reason, booking_id)
+                VALUES (?, 10, 'CLASS_ATTENDANCE', ?)
+                """, client, bookingId);
+        jdbc.update("""
+                INSERT INTO user_point_transactions (user_id, points, reason, workout_session_id)
+                VALUES (?, 25, 'WORKOUT_COMPLETED', ?)
+                """, client, workoutId);
+        jdbc.update("""
+                INSERT INTO user_streaks
+                    (user_id, streak_type, current_count, best_count, started_on, last_activity_on,
+                     last_workout_session_id)
                 VALUES (?, 'WORKOUT', 3, 5, CURRENT_DATE - 2, CURRENT_DATE, ?)
                 """, client, workoutId);
         long badgeId = jdbc.queryForObject("""
-                INSERT INTO badges (code, name, description) VALUES ('FIRST_WORKOUT_TEST', 'First workout', 'Completed a first workout')
+                INSERT INTO badges (code, name, description)
+                VALUES ('FIRST_WORKOUT_TEST', 'First workout', 'Completed a first workout')
                 RETURNING id
                 """, Long.class);
-        jdbc.update("INSERT INTO user_badges (user_id, badge_id, workout_session_id) VALUES (?, ?, ?)", client, badgeId, workoutId);
+        jdbc.update("""
+                INSERT INTO user_badges (user_id, badge_id, workout_session_id)
+                VALUES (?, ?, ?)
+                """, client, badgeId, workoutId);
 
-        assertEquals(35, jdbc.queryForObject("SELECT SUM(points) FROM user_point_transactions WHERE user_id = ?",
-                Integer.class, client));
-        assertEquals(1, jdbc.queryForObject(
-                "SELECT COUNT(*) FROM user_streaks WHERE user_id = ? AND streak_type = 'WORKOUT' AND last_workout_session_id = ?",
-                Integer.class, client, workoutId));
-        assertEquals(1, jdbc.queryForObject(
-                "SELECT COUNT(*) FROM user_badges WHERE user_id = ? AND badge_id = ? AND workout_session_id = ?",
-                Integer.class, client, badgeId, workoutId));
+        assertEquals(35, jdbc.queryForObject("""
+                SELECT SUM(points) FROM user_point_transactions WHERE user_id = ?
+                """, Integer.class, client));
+        assertEquals(1, jdbc.queryForObject("""
+                SELECT COUNT(*) FROM user_streaks
+                WHERE user_id = ? AND streak_type = 'WORKOUT' AND last_workout_session_id = ?
+                """, Integer.class, client, workoutId));
+        assertEquals(1, jdbc.queryForObject("""
+                SELECT COUNT(*) FROM user_badges
+                WHERE user_id = ? AND badge_id = ? AND workout_session_id = ?
+                """, Integer.class, client, badgeId, workoutId));
     }
 
     @Test
@@ -75,8 +87,54 @@ class GamificationSchemaTest extends DatabaseTest {
         long other = user("other-points@example.test", "CLIENT");
         long otherBookingId = attendedBooking(other);
 
-        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
-                "INSERT INTO user_point_transactions (user_id, points, reason, booking_id) VALUES (?, 10, 'CLASS_ATTENDED', ?)",
-                client, otherBookingId));
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update("""
+                INSERT INTO user_point_transactions (user_id, points, reason, booking_id)
+                VALUES (?, 10, 'CLASS_ATTENDANCE', ?)
+                """, client, otherBookingId));
+    }
+
+    @Test
+    void pointsCannotBeAwardedTwiceForSameBooking() {
+        long client = user("repeat-booking@example.test", "CLIENT");
+        long bookingId = attendedBooking(client);
+
+        jdbc.update("""
+                INSERT INTO user_point_transactions (user_id, points, reason, booking_id)
+                VALUES (?, 10, 'CLASS_ATTENDANCE', ?)
+                """, client, bookingId);
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update("""
+                INSERT INTO user_point_transactions (user_id, points, reason, booking_id)
+                VALUES (?, 10, 'CLASS_ATTENDANCE', ?)
+                """, client, bookingId));
+    }
+
+    @Test
+    void pointsCannotBeAwardedTwiceForSameWorkout() {
+        long client = user("repeat-workout@example.test", "CLIENT");
+        long workoutId = jdbc.queryForObject("""
+                INSERT INTO workout_sessions (user_id, started_at, duration_min, status)
+                VALUES (?, now(), 40, 'COMPLETED') RETURNING id
+                """, Long.class, client);
+
+        jdbc.update("""
+                INSERT INTO user_point_transactions (user_id, points, reason, workout_session_id)
+                VALUES (?, 25, 'WORKOUT_COMPLETED', ?)
+                """, client, workoutId);
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update("""
+                INSERT INTO user_point_transactions (user_id, points, reason, workout_session_id)
+                VALUES (?, 25, 'WORKOUT_COMPLETED', ?)
+                """, client, workoutId));
+    }
+
+    @Test
+    void pointsRejectUnknownReason() {
+        long client = user("invalid-reason@example.test", "CLIENT");
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update("""
+                INSERT INTO user_point_transactions (user_id, points, reason)
+                VALUES (?, 10, 'UNKNOWN')
+                """, client));
     }
 }
