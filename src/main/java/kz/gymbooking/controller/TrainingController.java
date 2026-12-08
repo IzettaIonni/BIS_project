@@ -4,13 +4,20 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import kz.gymbooking.dto.ChartInterval;
 import kz.gymbooking.dto.ExerciseResponse;
+import kz.gymbooking.dto.ExerciseUpdate;
 import kz.gymbooking.dto.MuscleGroupResponse;
 import kz.gymbooking.dto.TrainingChartPoint;
 import kz.gymbooking.error.ApiException;
 import kz.gymbooking.repository.TrainingRepository;
+import kz.gymbooking.service.ExerciseService;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,9 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class TrainingController {
 
     private final TrainingRepository training;
+    private final ExerciseService exercises;
 
-    public TrainingController(TrainingRepository training) {
+    public TrainingController(TrainingRepository training, ExerciseService exercises) {
         this.training = training;
+        this.exercises = exercises;
     }
 
     @GetMapping("/muscle-groups")
@@ -35,6 +44,13 @@ public class TrainingController {
     public List<ExerciseResponse> exercises(
             @RequestParam(required = false) @Positive Long muscleGroupId) {
         return training.findExercises(muscleGroupId);
+    }
+
+    @PutMapping(path = "/exercises/{exerciseId}", consumes = "application/json")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ExerciseResponse updateExercise(@PathVariable @Positive Long exerciseId,
+                                           @Valid @RequestBody ExerciseUpdate req) {
+        return exercises.update(exerciseId, req);
     }
 
     @GetMapping("/demo/training-chart")

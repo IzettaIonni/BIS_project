@@ -788,6 +788,37 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Exercise' }
 
+  /exercises/{exerciseId}:
+    put:
+      operationId: updateExercise
+      tags: [Training]
+      summary: Edit an exercise (ADMIN)
+      description: >
+        Replaces the name, description and muscle groups. Every muscle group appears once and at least one is
+        PRIMARY.
+      parameters:
+        - in: path
+          name: exerciseId
+          required: true
+          schema: { type: integer, format: int64, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExerciseUpdate' }
+      responses:
+        '200':
+          description: The updated exercise
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Exercise' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /demo/training-chart:
     get:
       operationId: getDemoTrainingChart
@@ -1305,6 +1336,23 @@ components:
         muscleGroups:
           type: array
           items: { $ref: '#/components/schemas/ExerciseMuscleGroup' }
+
+    ExerciseUpdate:
+      type: object
+      required: [name, muscleGroups]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 150, example: Wide Lat Pulldown }
+        description: { type: [string, 'null'], maxLength: 1000 }
+        muscleGroups:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: object
+            required: [muscleGroupId, role]
+            properties:
+              muscleGroupId: { type: integer, format: int64 }
+              role: { type: string, enum: [PRIMARY, SECONDARY] }
 
     ExerciseMuscleGroup:
       type: object

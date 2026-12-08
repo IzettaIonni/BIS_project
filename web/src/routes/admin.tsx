@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Ban, Plus, ScanLine, Users } from "lucide-react";
+import { Ban, Pencil, Plus, ScanLine, UserCog, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +10,13 @@ import { PageTitle } from "@/components/AppShell";
 import { fmtTime, useApp } from "@/lib/app-store";
 import {
   api,
+  ApiError,
   errorText,
   type ApiBooking,
   type ApiCheckIn,
   type ApiClass,
   type ApiExercise,
+  type ApiMuscleGroup,
   type ApiRole,
   type ApiTrainer,
   type ApiUser,
@@ -66,7 +68,7 @@ function Admin() {
       {tab === "Scanner" && <Scanner nameOf={nameOf} />}
       {tab === "Schedule" && <Schedule canEdit={isAdmin} nameOf={nameOf} />}
       {tab === "Users" && isAdmin && <UsersTab users={users} reload={loadUsers} />}
-      {tab === "Exercises" && <Exercises />}
+      {tab === "Exercises" && <Exercises canEdit={isAdmin} />}
     </>
   );
 }
@@ -186,6 +188,7 @@ function Schedule({ canEdit, nameOf }: { canEdit: boolean; nameOf: (id: number) 
   const [trainers, setTrainers] = useState<ApiTrainer[]>([]);
   const [form, setForm] = useState<typeof emptyClass | null>(null);
   const [people, setPeople] = useState<{ c: ApiClass; list: ApiBooking[] } | null>(null);
+  const [swap, setSwap] = useState<{ c: ApiClass; trainerId: string } | null>(null);
 
   const load = useCallback(() => {
     const from = new Date(Date.now() - 24 * 3600_000).toISOString();
@@ -232,6 +235,20 @@ function Schedule({ canEdit, nameOf }: { canEdit: boolean; nameOf: (id: number) 
       load();
     } catch (e) {
       toast.error(errorText(e));
+    }
+  };
+
+  const changeTrainer = async () => {
+    if (!swap) return;
+    try {
+      await api<ApiClass>(`/classes/${swap.c.id}`, { method: "PATCH", json: { trainerId: Number(swap.trainerId) } });
+      toast.success(tr("Trainer changed"));
+      setSwap(null);
+      load();
+    } catch (e) {
+      toast.error(
+        e instanceof ApiError && e.code === "SCHEDULE_CONFLICT" ? tr("This trainer already has a class at this time.") : errorText(e),
+      );
     }
   };
 
@@ -297,6 +314,17 @@ function Schedule({ canEdit, nameOf }: { canEdit: boolean; nameOf: (id: number) 
                       <Users />
                     </Button>
                     {canEdit && upcoming && (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        title={tr("Change trainer")}
+                        aria-label={tr("Change trainer")}
+                        onClick={() => setSwap({ c, trainerId: String(c.trainer?.id ?? trainers[0]?.id ?? "") })}
+                      >
+                        <UserCog />
+                      </Button>
+                    )}
+                    {canEdit && upcoming && (
                       <Button size="icon" variant="ghost" title={tr("Cancel class")} aria-label={tr("Cancel class")} onClick={() => cancel(c)}>
                         <Ban />
                       </Button>
@@ -337,6 +365,34 @@ function Schedule({ canEdit, nameOf }: { canEdit: boolean; nameOf: (id: number) 
             {field("room", "Hall")}
           </div>
           <Button onClick={create}>{tr("Save")}</Button>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!swap} onOpenChange={(o) => !o && setSwap(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-display uppercase">{tr("Change trainer")}</DialogTitle>
+          </DialogHeader>
+          {swap && (
+            <p className="text-sm text-muted-foreground">
+              {tr(swap.c.name)} · {new Date(swap.c.startTime).toLocaleDateString(locales[lang])} {fmtTime(Date.parse(swap.c.startTime))}
+            </p>
+          )}
+          <select
+            value={swap?.trainerId ?? ""}
+            onChange={(e) => swap && setSwap({ ...swap, trainerId: e.target.value })}
+            className="h-9 w-full rounded-md border border-input bg-muted px-3 text-sm text-foreground"
+          >
+            {trainers.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.fullName}
+                {t.specializations.length ? ` · ${t.specializations.join(", ")}` : ""}
+              </option>
+            ))}
+          </select>
+          <Button disabled={!swap || swap.trainerId === String(swap.c.trainer?.id)} onClick={changeTrainer}>
+            {tr("Save")}
+          </Button>
         </DialogContent>
       </Dialog>
 
@@ -426,14 +482,56 @@ function UsersTab({ users, reload }: { users: ApiUser[]; reload: () => void }) {
   );
 }
 
-function Exercises() {
+type ExerciseForm = { id: number; name: string; description: string; roles: Record<number, "PRIMARY" | "SECONDARY" | ""> };
+
+function Exercises({ canEdit }: { canEdit: boolean }) {
   const { tr } = useApp();
   const [list, setList] = useState<ApiExercise[]>([]);
-  useEffect(() => {
+  const [groups, setGroups] = useState<ApiMuscleGroup[]>([]);
+  const [form, setForm] = useState<ExerciseForm | null>(null);
+  const load = useCallback(() => {
     api<ApiExercise[]>("/exercises")
       .then(setList)
       .catch((e) => toast.error(errorText(e)));
   }, []);
+  useEffect(load, [load]);
+  useEffect(() => {
+    if (!canEdit) return;
+    api<ApiMuscleGroup[]>("/muscle-groups")
+      .then(setGroups)
+      .catch(() => setGroups([]));
+  }, [canEdit]);
+
+  const edit = (x: ApiExercise) =>
+    setForm({
+      id: x.id,
+      name: x.name,
+      description: x.description ?? "",
+      roles: Object.fromEntries(x.muscleGroups.map((m) => [m.id, m.role])),
+    });
+
+  const save = async () => {
+    if (!form) return;
+    const muscleGroups = Object.entries(form.roles)
+      .filter(([, role]) => role)
+      .map(([id, role]) => ({ muscleGroupId: Number(id), role }));
+    if (!muscleGroups.some((m) => m.role === "PRIMARY")) {
+      toast.error(tr("Choose at least one primary muscle group."));
+      return;
+    }
+    try {
+      await api<ApiExercise>(`/exercises/${form.id}`, {
+        method: "PUT",
+        json: { name: form.name.trim(), description: form.description.trim() || null, muscleGroups },
+      });
+      toast.success(tr("Exercise saved"));
+      setForm(null);
+      load();
+    } catch (e) {
+      toast.error(errorText(e));
+    }
+  };
+
   return (
     <div className="panel p-5">
       <h2 className="mb-1 text-lg">{tr("Exercise catalog")}</h2>
@@ -441,7 +539,14 @@ function Exercises() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((x) => (
           <div key={x.id} className="rounded-xl border border-border bg-muted/40 p-4">
-            <div className="font-semibold">{tr(x.name)}</div>
+            <div className="flex items-start gap-2">
+              <div className="font-semibold">{tr(x.name)}</div>
+              {canEdit && (
+                <Button size="icon" variant="ghost" className="-mt-1 ml-auto size-7" title={tr("Edit")} aria-label={tr("Edit")} onClick={() => edit(x)}>
+                  <Pencil />
+                </Button>
+              )}
+            </div>
             {x.description && <div className="text-xs text-muted-foreground">{x.description}</div>}
             <div className="mt-2 flex flex-wrap gap-1">
               {x.muscleGroups
@@ -462,6 +567,51 @@ function Exercises() {
           </div>
         ))}
       </div>
+
+      <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="font-display uppercase">{tr("Edit exercise")}</DialogTitle>
+          </DialogHeader>
+          <label className="block space-y-1 text-xs text-muted-foreground">
+            <span>{tr("Name")}</span>
+            <Input value={form?.name ?? ""} maxLength={150} onChange={(e) => form && setForm({ ...form, name: e.target.value })} />
+          </label>
+          <label className="block space-y-1 text-xs text-muted-foreground">
+            <span>{tr("Description")}</span>
+            <Textarea
+              value={form?.description ?? ""}
+              maxLength={1000}
+              rows={2}
+              onChange={(e) => form && setForm({ ...form, description: e.target.value })}
+            />
+          </label>
+          <div className="space-y-1 text-xs text-muted-foreground">
+            <span>{tr("Muscle groups")}</span>
+            <div className="grid grid-cols-2 gap-2">
+              {groups.map((g) => (
+                <label key={g.id} className="flex items-center justify-between gap-2 rounded-md bg-muted px-2 py-1 text-sm text-foreground">
+                  <span>{tr(g.name)}</span>
+                  <select
+                    value={form?.roles[g.id] ?? ""}
+                    onChange={(e) =>
+                      form && setForm({ ...form, roles: { ...form.roles, [g.id]: e.target.value as ExerciseForm["roles"][number] } })
+                    }
+                    className="rounded border border-input bg-background px-1 text-xs"
+                  >
+                    <option value="">—</option>
+                    <option value="PRIMARY">{tr("Primary")}</option>
+                    <option value="SECONDARY">{tr("Secondary")}</option>
+                  </select>
+                </label>
+              ))}
+            </div>
+          </div>
+          <Button disabled={!form?.name.trim()} onClick={save}>
+            {tr("Save")}
+          </Button>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

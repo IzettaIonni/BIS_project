@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import kz.gymbooking.dto.ExerciseMuscleGroupResponse;
 import kz.gymbooking.dto.ExerciseResponse;
+import kz.gymbooking.dto.ExerciseUpdate;
 import kz.gymbooking.dto.MuscleGroupResponse;
 import kz.gymbooking.dto.TrainingChartPoint;
 import kz.gymbooking.dto.UserTrainingContext;
@@ -77,6 +78,22 @@ public class TrainingRepository {
                 .map(exercise -> new ExerciseResponse(
                         exercise.id, exercise.name, exercise.description, List.copyOf(exercise.muscleGroups)))
                 .toList();
+    }
+
+    public boolean exerciseExists(long id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM exercises WHERE id = ?)", Boolean.class, id));
+    }
+
+    /** Replaces the name, description and muscle groups; the caller validates the input and runs the transaction. */
+    public void updateExercise(long id, String name, String description,
+                               List<ExerciseUpdate.MuscleGroupRole> muscleGroups) {
+        jdbc.update("UPDATE exercises SET name = ?, description = ? WHERE id = ?", name, description, id);
+        jdbc.update("DELETE FROM exercise_muscle_groups WHERE exercise_id = ?", id);
+        for (ExerciseUpdate.MuscleGroupRole g : muscleGroups) {
+            jdbc.update("INSERT INTO exercise_muscle_groups (exercise_id, muscle_group_id, role) VALUES (?, ?, ?)",
+                    id, g.muscleGroupId(), g.role());
+        }
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

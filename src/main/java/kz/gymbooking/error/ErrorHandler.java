@@ -43,7 +43,8 @@ public class ErrorHandler {
             "uq_users_email", new ConstraintError(ErrorCode.EMAIL_TAKEN, "Email is already registered"),
             "ex_classes_trainer_time", new ConstraintError(ErrorCode.SCHEDULE_CONFLICT, SCHEDULE_BUSY),
             "ex_classes_room_time", new ConstraintError(ErrorCode.SCHEDULE_CONFLICT, SCHEDULE_BUSY),
-            "uq_bookings_active", new ConstraintError(ErrorCode.ALREADY_BOOKED, "You already booked this class"));
+            "uq_bookings_active", new ConstraintError(ErrorCode.ALREADY_BOOKED, "You already booked this class"),
+            "uq_exercises_name", new ConstraintError(ErrorCode.ALREADY_EXISTS, "An exercise with this name already exists"));
 
     private static final ConstraintError OTHER_CONSTRAINT =
             new ConstraintError(ErrorCode.INVALID_STATE, "Request conflicts with the current state");
