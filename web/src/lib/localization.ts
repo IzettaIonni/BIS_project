@@ -40,6 +40,7 @@ export const translations: Record<string, readonly [string, string]> = {
   "No bookings yet": ["Записей пока нет", "Әзірге жазылым жоқ"],
   "Exercise catalog": ["Каталог упражнений", "Жаттығулар каталогы"],
   "From the database: each exercise with its primary and secondary muscle groups.": ["Из базы данных: каждое упражнение с основными и дополнительными группами мышц.", "Деректер қорынан: әр жаттығу негізгі және қосымша бұлшықет топтарымен."],
+  "No completed workouts with this exercise in the selected period.": ["Нет завершённых тренировок с этим упражнением за выбранный период.", "Таңдалған кезеңде бұл жаттығумен аяқталған жаттығулар жоқ."],
   "Description": ["Описание", "Сипаттама"],
   "Muscle groups": ["Группы мышц", "Бұлшықет топтары"],
   "Primary": ["Основная", "Негізгі"],

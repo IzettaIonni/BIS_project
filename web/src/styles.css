@@ -24,6 +24,15 @@
   --shadow-glow: 0 0 24px rgb(255 90 31 / 0.35);
 }
 
+:root {
+  /* Chart series, one per muscle group: distinct hues that stay readable on the dark card. */
+  --chart-1: #ff5a1f;
+  --chart-2: #38bdf8;
+  --chart-3: #22c55e;
+  --chart-4: #a78bfa;
+  --chart-5: #facc15;
+}
+
 @utility panel {
   border-radius: 0.75rem;
   border: 1px solid var(--color-border);

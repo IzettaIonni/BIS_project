@@ -15,12 +15,13 @@ export const Route = createFileRoute("/analytics")({
 
 const ranges = { "7 Days": 7, "30 Days": 30, "All Time": null } as const;
 const colors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
+const tooltipStyle = { background: "var(--color-popover)", border: "1px solid var(--color-border)", borderRadius: 8 };
 
 function Analytics() {
   const { t, tr, completedWorkouts, exercises } = useApp();
   const [r, setR] = useState<keyof typeof ranges>("30 Days");
   const [metric, setMetric] = useState<"weight" | "reps" | "sets">("weight");
-  const [ex, setEx] = useState<string>(exercises[0]?.id ?? "e1");
+  const [picked, setPicked] = useState<string | null>(null);
 
   const filteredWorkouts = useMemo(() => {
     const days = ranges[r];
@@ -47,6 +48,15 @@ function Analytics() {
   }, [filteredWorkouts, exercises, tr]);
 
   const total = pie.reduce((a, b) => a + b.value, 0);
+
+  // Until the user picks one, show the exercise done most often in the period, so the chart is not empty.
+  const ex = useMemo(() => {
+    if (picked) return picked;
+    const uses = new Map<string, number>();
+    for (const w of filteredWorkouts) for (const row of w.rows) uses.set(row.exId, (uses.get(row.exId) ?? 0) + 1);
+    const top = [...uses.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    return top ?? exercises[0]?.id ?? "e1";
+  }, [picked, filteredWorkouts, exercises]);
 
   const line = useMemo(() => {
     const pts: { date: string; value: number }[] = [];
@@ -94,17 +104,17 @@ function Analytics() {
               <PieChart>
                 <Pie nameKey="name" data={pie} dataKey="value" innerRadius={55} outerRadius={95} paddingAngle={3} stroke="none">
                   {pie.map((_, i) => (
-                    <Cell key={i} fill={colors[i]} />
+                    <Cell key={i} fill={colors[i % colors.length]} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
+                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: "var(--color-foreground)" }} />
               </PieChart>
             </ResponsiveContainer>
           </div>
           <div className="grid grid-cols-2 gap-2 text-sm">
             {pie.map((p, i) => (
               <div key={p.name} className="flex items-center gap-2">
-                <span className="size-3 rounded-sm" style={{ background: colors[i] }} />
+                <span className="size-3 rounded-sm" style={{ background: colors[i % colors.length] }} />
                 {p.name}
                 <span className="ml-auto text-muted-foreground">{total > 0 ? `${Math.round((p.value / total) * 100)}%` : "0%"}</span>
               </div>
@@ -121,7 +131,8 @@ function Analytics() {
             ))}
             <select
               value={ex}
-              onChange={(e) => setEx(e.target.value)}
+              aria-label={tr("Exercise")}
+              onChange={(e) => setPicked(e.target.value)}
               className="h-8 rounded-md border border-input bg-muted px-2 text-sm"
             >
               {exercises.map((e) => (
@@ -132,15 +143,29 @@ function Analytics() {
             </select>
           </div>
           <div className="h-72">
-            <ResponsiveContainer>
-              <LineChart data={line}>
-                <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
-                <XAxis dataKey="date" stroke="var(--muted-foreground)" fontSize={12} />
-                <YAxis stroke="var(--muted-foreground)" fontSize={12} />
-                <Tooltip contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
-                <Line name={tr(metric)} type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={3} dot={{ fill: "var(--primary)" }} />
-              </LineChart>
-            </ResponsiveContainer>
+            {line.length === 0 ? (
+              <div className="flex h-full items-center justify-center text-center text-sm text-muted-foreground">
+                {tr("No completed workouts with this exercise in the selected period.")}
+              </div>
+            ) : (
+              <ResponsiveContainer>
+                <LineChart data={line}>
+                  <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
+                  <XAxis dataKey="date" stroke="var(--color-muted-foreground)" fontSize={12} />
+                  <YAxis stroke="var(--color-muted-foreground)" fontSize={12} />
+                  <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: "var(--color-foreground)" }} />
+                  <Line
+                    name={tr(metric === "weight" ? "Weight (kg)" : metric)}
+                    type="monotone"
+                    dataKey="value"
+                    stroke="var(--color-primary)"
+                    strokeWidth={3}
+                    dot={{ r: 4, fill: "var(--color-primary)" }}
+                    activeDot={{ r: 6 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
       </div>
@@ -185,7 +210,7 @@ function DeviceHeartRate() {
               <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
               <XAxis dataKey="day" stroke="var(--color-muted-foreground)" fontSize={12} />
               <YAxis stroke="var(--color-muted-foreground)" fontSize={12} domain={["dataMin - 5", "dataMax + 5"]} />
-              <Tooltip contentStyle={{ background: "var(--color-card)", border: "1px solid var(--color-border)" }} />
+              <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: "var(--color-foreground)" }} />
               <Line type="monotone" dataKey="bpm" stroke="var(--color-primary)" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
