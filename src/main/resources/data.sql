@@ -2,6 +2,16 @@ INSERT INTO users (full_name, email, password_hash, role)
 VALUES ('Demo Chart User', 'demo-chart@gym.local', NULL, 'CLIENT')
 ON CONFLICT (email) DO NOTHING;
 
+INSERT INTO badges (code, name, description)
+VALUES
+    ('FIRST_WORKOUT', 'First workout', 'Completed the first workout'),
+    ('WORKOUT_STREAK_7', 'Seven-workout streak', 'Completed workouts for 7 consecutive days'),
+    ('FIRST_CLASS_ATTENDANCE', 'First class', 'Attended the first gym class'),
+    ('CLASS_STREAK_5', 'Five-class streak', 'Attended gym classes for 5 consecutive days')
+ON CONFLICT (code) DO UPDATE
+SET name = EXCLUDED.name,
+    description = EXCLUDED.description;
+
 INSERT INTO muscle_groups (name, description)
 VALUES
     ('Chest', 'Pectoral muscles'),

@@ -189,6 +189,26 @@ CREATE TABLE IF NOT EXISTS user_point_transactions (
         REFERENCES workout_sessions (id, user_id) ON DELETE SET NULL (workout_session_id)
 );
 
+ALTER TABLE user_point_transactions
+    DROP CONSTRAINT IF EXISTS user_point_transactions_reason_check;
+
+ALTER TABLE user_point_transactions
+    ADD CONSTRAINT user_point_transactions_reason_check
+    CHECK (reason IN (
+        'WORKOUT_COMPLETED',
+        'CLASS_ATTENDANCE',
+        'BADGE_AWARD',
+        'MANUAL_ADJUSTMENT'
+    ));
+
+CREATE UNIQUE INDEX IF NOT EXISTS user_point_transactions_booking_unique_idx
+    ON user_point_transactions (user_id, booking_id)
+    WHERE booking_id IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS user_point_transactions_workout_unique_idx
+    ON user_point_transactions (user_id, workout_session_id)
+    WHERE workout_session_id IS NOT NULL;
+
 CREATE INDEX IF NOT EXISTS user_point_transactions_user_idx
     ON user_point_transactions (user_id, created_at);
 

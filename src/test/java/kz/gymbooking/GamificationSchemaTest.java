@@ -51,7 +51,7 @@ class GamificationSchemaTest {
 
         jdbc.update("""
                 INSERT INTO user_point_transactions (user_id, points, reason, booking_id)
-                VALUES (?, 10, 'CLASS_ATTENDED', ?)
+                VALUES (?, 10, 'CLASS_ATTENDANCE', ?)
                 """, client.id(), bookingId);
         jdbc.update("""
                 INSERT INTO user_point_transactions (user_id, points, reason, workout_session_id)
@@ -109,7 +109,61 @@ class GamificationSchemaTest {
 
         assertThrows(DataIntegrityViolationException.class, () -> jdbc.update("""
                 INSERT INTO user_point_transactions (user_id, points, reason, booking_id)
-                VALUES (?, 10, 'CLASS_ATTENDED', ?)
+                VALUES (?, 10, 'CLASS_ATTENDANCE', ?)
                 """, client.id(), otherBookingId));
     }
+
+    @Test
+    @Transactional
+    void pointsCannotBeAwardedTwiceForSameBooking() {
+        var client = users.create("Repeat Booking Client", "repeat-booking-" + UUID.randomUUID() + "@example.test",
+                null, "test-hash", "CLIENT");
+        var trainer = users.create("Repeat Trainer", "repeat-trainer-" + UUID.randomUUID()
+                + "@example.test", null, "test-hash", "TRAINER");
+        long classId = jdbc.queryForObject("""
+                INSERT INTO classes
+                    (name, type, trainer_id, start_time, duration_min, room, capacity, available_seats)
+                VALUES ('Repeat test class', 'Yoga', ?, ?, 45, 'Test room', 8, 8)
+                RETURNING id
+                """, Long.class, trainer.id(), OffsetDateTime.now(ZoneOffset.UTC).plusDays(1));
+        long bookingId = jdbc.queryForObject("""
+                INSERT INTO bookings (user_id, class_id, status)
+                VALUES (?, ?, 'ATTENDED')
+                RETURNING id
+                """, Long.class, client.id(), classId);
+
+        jdbc.update("""
+                INSERT INTO user_point_transactions (user_id, points, reason, booking_id)
+                VALUES (?, 10, 'CLASS_ATTENDANCE', ?)
+                """, client.id(), bookingId);
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update("""
+                INSERT INTO user_point_transactions (user_id, points, reason, booking_id)
+                VALUES (?, 10, 'CLASS_ATTENDANCE', ?)
+                """, client.id(), bookingId));
+    }
+
+    @Test
+    @Transactional
+    void pointsCannotBeAwardedTwiceForSameWorkout() {
+        var client = users.create("Repeat Workout Client",
+                "repeat-workout-" + UUID.randomUUID() + "@example.test",
+                null, "test-hash", "CLIENT");
+        long workoutId = jdbc.queryForObject("""
+                INSERT INTO workout_sessions (user_id, started_at, duration_min, status)
+                VALUES (?, ?, 40, 'COMPLETED')
+                RETURNING id
+                """, Long.class, client.id(), OffsetDateTime.now(ZoneOffset.UTC));
+
+        jdbc.update("""
+                INSERT INTO user_point_transactions (user_id, points, reason, workout_session_id)
+                VALUES (?, 25, 'WORKOUT_COMPLETED', ?)
+                """, client.id(), workoutId);
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update("""
+                INSERT INTO user_point_transactions (user_id, points, reason, workout_session_id)
+                VALUES (?, 25, 'WORKOUT_COMPLETED', ?)
+                """, client.id(), workoutId));
+    }
+
 }

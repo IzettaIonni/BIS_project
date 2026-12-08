@@ -14,6 +14,9 @@ The frontend is not part of my current work.
 
 ## Database
 
+The visual entity-relationship diagram is in
+[docs/database-erd.md](docs/database-erd.md).
+
 Create a PostgreSQL database:
 
 ```sql
