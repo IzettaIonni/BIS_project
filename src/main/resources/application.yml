@@ -4,16 +4,46 @@ server:
     context-path: /api/v1
 
 spring:
+  profiles:
+    default: dev
   application:
     name: gym-booking-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/gym}
+    username: ${DB_USER:gym}
+    password: ${DB_PASSWORD:gym}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    locations: classpath:db/migration
   web:
     locale: en
     locale-resolver: fixed
-  datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/gym_db}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:}
-    driver-class-name: org.postgresql.Driver
-  sql:
-    init:
-      mode: always
+
+logging:
+  level:
+    # Hibernate logs every SQL error at WARN with the driver detail (row values such as emails). Constraint
+    # violations are expected 409s handled by ErrorHandler; unexpected ones are still logged there.
+    org.hibernate.orm.jdbc.error: ERROR
+
+app:
+  time-zone: Asia/Almaty
+  jwt:
+    secret: ${APP_JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+    access-ttl: 15m
+    refresh-ttl: 30d
+    qr-ttl: 60s
+  jobs:
+    enabled: true
+  assistant:
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: claude-opus-5-5
+    max-tokens: 1024
+    effort: low
+    timeout: 20s
+    max-retries: 1
+    history-size: 10
+    rate-limit-per-hour: 20
+    base-url: https://api.anthropic.com

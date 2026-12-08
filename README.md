@@ -1,121 +1,190 @@
-# Gym Booking Backend
+# Gym Booking
 
-This is my gym booking backend. I use Java 21, Spring Boot, Maven, and PostgreSQL.
-The frontend is not part of my current work.
+Система для фитнес-зала: расписание групповых занятий, запись на них, абонементы, вход в зал по QR-коду, данные с фитнес-устройств, каталог упражнений и ИИ-ассистент на базе Claude.
 
-## Project structure
+Проект состоит из двух частей:
 
-- `controller` contains the API endpoints.
-- `dto` contains request and response types.
-- `repository` contains database queries.
-- `src/main/resources/schema.sql` creates the database tables.
-- `src/main/resources/data.sql` adds the demo exercise and workout data.
-- `src/main/resources/static/gym-booking-api.yaml` describes the API.
+- **бэкенд**: Spring Boot 4, Java 17+, PostgreSQL, Flyway;
+- **фронтенд** (`web/`): React 18, TanStack Router, Vite, Tailwind.
 
-## Database
+## Возможности
 
-The visual entity-relationship diagram is in
-[docs/database-erd.md](docs/database-erd.md).
+| Область | Что умеет |
+|---|---|
+| Аккаунт | Регистрация и вход, JWT (access на 15 мин, refresh на 30 дней с ротацией), профиль, роли `CLIENT` / `TRAINER` / `STAFF` / `ADMIN` |
+| Расписание | Занятия на неделю, фильтры по тренеру, типу и наличию мест; создание, правка и отмена занятий персоналом |
+| Записи | Запись на занятие и её отмена, «мои записи», список записавшихся на занятие |
+| Абонементы | Тарифы, покупка, статус и остаток посещений; истекают автоматически |
+| Вход по QR | Клиент получает одноразовый QR-токен (живёт 60 с), персонал проверяет его на входе (`GRANTED` / `DENIED` с причиной), есть журнал посещений |
+| Устройства | Подключение фитнес-трекеров, синхронизация, метрики (пульс, шаги, калории), график пульса во фронтенде |
+| Тренировки | Группы мышц, каталог упражнений, недельный график нагрузки по группам мышц (схема тренировок и геймификации: очки, серии, бейджи) |
+| ИИ-ассистент | Отвечает на вопросы о занятиях, записях и метриках пользователя. Без ключа API отвечает из данных пользователя без модели |
+| Админка | Список пользователей и смена роли |
 
-Create a PostgreSQL database:
+Визуальная ER-диаграмма базы данных: [docs/database-erd.md](docs/database-erd.md).
 
-```sql
-CREATE DATABASE gym_db;
+Пока работают только на фронтенде (хранятся в `localStorage`): конструктор тренировок, XP и бейджи, уровень и цель в профиле. Таблицы для них в базе уже есть, к API они ещё не подключены.
+
+## Как запустить
+
+Понадобятся Docker, JDK 17 или 21, Maven и Node.js 18+.
+
+```bash
+brew install maven node   # если ещё не установлены
 ```
 
-Set the connection details and start the application:
+**1. База данных** (PostgreSQL 17 в Docker). По умолчанию бэкенд ждёт её на порту **5433**, чтобы не мешать локальному PostgreSQL на 5432:
 
-```sh
-export DB_URL=jdbc:postgresql://localhost:5432/gym_db
-export DB_USERNAME="$(whoami)"
-export DB_PASSWORD=
+```bash
+DB_PORT=5433 docker compose up -d
+```
+
+**2. Бэкенд** запускается на http://localhost:8080/api/v1:
+
+```bash
 mvn spring-boot:run
 ```
 
-Spring Boot runs `schema.sql` and `data.sql` when the application starts.
-The SQL uses conflict checks so the exercise catalog is not duplicated. The
-workout rows marked `Demo chart data` are rebuilt at each start with dates
-relative to the current day.
+При первом запуске Flyway создаёт схему (`db/migration`) и заливает демо-данные (`db/seed`).
 
-The database has these training tables:
+Чтобы включить ИИ-ассистента, перед запуском задайте ключ: `export ANTHROPIC_API_KEY=...`. Без ключа ассистент тоже работает, но отвечает по заготовленной логике.
 
-- `muscle_groups` stores muscle group names.
-- `exercises` stores exercise names and descriptions.
-- `exercise_muscle_groups` links exercises to muscle groups. An exercise can
-  use more than one group. Each link is marked as primary or secondary.
-- `workout_plans` stores workout plans. `created_by_user_id` is the person who
-  created the plan, and `user_id` is the person the plan is for. For a personal
-  plan, these can be the same user. A trainer can also create a plan for a client.
-- `workout_plan_exercises` stores the ordered exercises in a plan, with target
-  sets, reps, and an optional target weight.
-- `workout_sessions` stores the user and start time for a workout.
-- A workout session can use a plan and has an `IN_PROGRESS`, `COMPLETED`, or
-  `CANCELLED` status. `completed_at` stores when it was finished. The existing
-  `notes` field is used for the user's comment.
-- A session can only reference a plan assigned to the same user. The training
-  repository can assemble that user's plans and workout history by account ID;
-  authentication and API access to this context are not implemented here.
-- `workout_exercises` stores the exercises, sets, reps, and weight actually
-  completed in a workout session.
-- `user_point_transactions` records a user's point transactions and can link
-  points to a booking or workout. The total is calculated from the transactions.
-- `user_streaks` stores a user's current and best workout or class-attendance
-  streak and links its latest activity to the matching booking or workout.
-- `badges` is the badge catalog, and `user_badges` records which badges a user
-  earned, with an optional link to the booking or workout associated with it.
+**3. Фронтенд** запускается на http://localhost:5173:
 
-Exercise responses list the linked muscle groups and mark each one as primary or
-secondary.
+```bash
+cd web
+npm install
+npm run dev
+```
 
-The `classes` table also stores scheduled time slots. It keeps the start time,
-duration, capacity, available seats, and status. A full slot is identified by
-having no available seats.
+Vite проксирует `/api` на `localhost:8080`, поэтому настраивать CORS не нужно.
 
-The `bookings` table links a user to a class. A booking has a status, booking
-time, cancellation time, and check-in time. The status can be `BOOKED`,
-`CANCELLED`, `ATTENDED`, or `NO_SHOW`. The optional `qr_identifier` is a unique
-UUID field reserved for identifying a booking in a QR flow.
+**4. Вход.** У всех демо-аккаунтов пароль `password123` (только для разработки):
 
-The QR identifier is only part of the booking data model. Issuing and checking
-QR tokens are not implemented here. Those API endpoints are still stubs.
+| Email | Роль |
+|---|---|
+| client@gym.kz | CLIENT: активный абонемент, история записей, устройство с метриками за 14 дней |
+| client2@gym.kz, client3@gym.kz | CLIENT |
+| trainer1@gym.kz, trainer2@gym.kz | TRAINER |
+| staff@gym.kz | STAFF: может проверять QR на входе |
+| admin@gym.kz | ADMIN |
 
-## Booking and QR API
+### Тесты
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| POST | `/bookings` | Book a scheduled class |
-| GET | `/bookings/{bookingId}` | Get booking status and times |
-| POST | `/bookings/{bookingId}/cancel` | Cancel a booking |
-| POST | `/access/qr-token` | QR token stub |
-| POST | `/access/check-in` | QR check-in stub |
+```bash
+mvn test
+```
 
-The demo data belongs to `demo-chart@gym.local`. This is a sample account for
-the chart endpoint and does not have a password. Do not use it as a real user
-account.
+Тесты поднимают PostgreSQL через Testcontainers, поэтому Docker должен быть запущен. Сборку фронтенда с проверкой типов делает `npm run build` в `web/`.
 
-## Training API
+### Настройки (переменные окружения)
 
-The API base address is `http://localhost:8080/api/v1`.
+| Переменная | По умолчанию | Назначение |
+|---|---|---|
+| `DB_URL` | `jdbc:postgresql://localhost:5433/gym` | Адрес БД |
+| `DB_USER` / `DB_PASSWORD` | `gym` / `gym` | Доступ к БД, как в `docker-compose.yml` |
+| `DB_PORT` | `5432` | Внешний порт контейнера в `docker-compose.yml` |
+| `APP_JWT_SECRET` | dev-значение | Секрет подписи JWT, не меньше 32 байт; в продакшене обязателен |
+| `ANTHROPIC_API_KEY` | пусто | Ключ Claude для ассистента; не коммитьте его |
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/muscle-groups` | List muscle groups |
-| GET | `/exercises` | List exercises |
-| GET | `/exercises?muscleGroupId=1` | List exercises for a muscle group |
-| GET | `/demo/training-chart` | Get daily chart data for the last 28 days |
-| GET | `/demo/training-chart?from=2026-11-01&to=2026-11-27&interval=WEEK` | Get weekly chart data for a date range |
+Профиль `dev` включён по умолчанию и заливает демо-данные. Профиль `prod` создаёт только схему: `mvn spring-boot:run -Dspring-boot.run.profiles=prod`.
 
-Chart results include the period, muscle group, workout count, sets, reps, and
-training volume in kilograms. An exercise can be linked to both primary and
-secondary muscle groups, so its values can appear under more than one group.
-Do not add the group totals together to calculate the total for a workout.
+Часовой пояс зала задаёт `app.time-zone` (по умолчанию `Asia/Almaty`); от него зависит, какой день считается «сегодня» для абонементов.
 
-The fitness device endpoints and `/users/me/metrics` are still stubs. They are
-separate from the exercise and workout data used by the training chart.
-AI workout recommendations are not implemented.
+## Структура проекта
 
-## Other API areas
+```
+.
+├── src/main/java/kz/gymbooking/   бэкенд
+│   ├── controller/   REST-эндпоинты, тонкий слой над сервисами
+│   ├── service/      бизнес-логика: расписание, записи, абонементы, QR-доступ, устройства
+│   ├── assistant/    ИИ-ассистент: сбор контекста, клиент Claude, запасные ответы, лимиты
+│   ├── repository/   доступ к данным (Spring Data JPA; тренировки на JdbcTemplate)
+│   ├── domain/       JPA-сущности и enum'ы
+│   ├── dto/          тела запросов и ответов из контракта
+│   ├── security/     JWT, роли, правила доступа
+│   ├── job/          плановые задачи: завершение прошедших занятий, истечение абонементов
+│   ├── error/        ошибки в формате application/problem+json
+│   └── config/       часы приложения (Clock)
+├── src/main/resources/
+│   ├── application.yml
+│   ├── db/migration/            Flyway: V1 — основная схема, V2 — тренировки и геймификация
+│   ├── db/seed/R__seed.sql      демо-данные (только профиль dev)
+│   └── static/gym-booking-api.yaml   OpenAPI-контракт
+├── src/test/                    тесты: юнит, интеграционные (*IT), на реальной БД (Testcontainers)
+├── web/                         фронтенд (React + Vite)
+│   ├── src/routes/              страницы: schedule, bookings, workouts, analytics, assistant, profile, admin, login
+│   ├── src/lib/api.ts           клиент API: токены, авто-refresh, ошибки
+│   ├── src/lib/app-store.tsx    состояние приложения и вызовы бэкенда
+│   └── src/components/          оболочка приложения и UI-компоненты
+├── frontend/                    старая заготовка на Angular (не используется)
+├── docs/                        требования, UI-потоки, диаграммы
+└── docker-compose.yml           PostgreSQL для разработки
+```
 
-The backend also has endpoints for authentication, users, trainers, classes,
-bookings, memberships, and gym access. The full API contract is in
-`src/main/resources/static/gym-booking-api.yaml`.
+## API
+
+Базовый адрес: `http://localhost:8080/api/v1`. Полный контракт: [`gym-booking-api.yaml`](src/main/resources/static/gym-booking-api.yaml).
+
+Все ошибки возвращаются как `application/problem+json` с полем `code`, например `VALIDATION_FAILED`, `NOT_FOUND` или `INTERNAL_ERROR`.
+
+| Метод | Путь | Что делает |
+|---|---|---|
+| POST | /auth/register, /auth/login | Регистрация и вход, возвращают пару токенов |
+| POST | /auth/refresh, /auth/logout | Обновление токенов и выход |
+| GET, PATCH | /users/me | Мой профиль |
+| GET | /users | Список пользователей (для админа) |
+| PATCH | /users/{id}/role | Смена роли |
+| GET, POST, PATCH | /trainers, /trainers/{id} | Тренеры |
+| GET, POST, PATCH | /classes, /classes/{id} | Расписание и занятия |
+| POST | /classes/{id}/cancel | Отмена занятия |
+| GET | /classes/{id}/bookings | Записи на занятие |
+| POST | /bookings | Запись на занятие |
+| POST | /bookings/{id}/cancel | Отмена записи |
+| GET | /users/me/bookings, /bookings/{id} | Мои записи |
+| GET | /membership-plans | Тарифы |
+| POST | /memberships | Покупка абонемента |
+| GET | /users/me/memberships | Мои абонементы |
+| POST | /access/qr-token | QR-токен для входа (CLIENT) |
+| POST | /access/check-in | Проверка QR на входе (STAFF) |
+| GET | /access/visits | Журнал посещений |
+| GET | /device-providers | Поддерживаемые устройства |
+| GET, POST, DELETE | /users/me/devices[/{id}] | Мои устройства |
+| POST | /users/me/devices/{id}/sync | Синхронизация устройства |
+| GET | /users/me/metrics | Метрики (type, from, to, bookingId) |
+| GET | /muscle-groups, /exercises | Группы мышц и каталог упражнений (без входа) |
+| GET | /demo/training-chart | Демо-график нагрузки по группам мышц (interval, from, to) |
+| GET, POST | /assistant/messages | История чата и вопрос ассистенту |
+| GET | /assistant/suggestions | Подсказки вопросов |
+
+## ИИ-ассистент
+
+Ассистент работает на модели Claude через официальный Java SDK Anthropic. В контекст модели попадают только данные самого пользователя: его записи, абонемент и метрики. Имя, email, телефон и данные других пользователей туда не передаются.
+
+Настройки лежат в `app.assistant.*`:
+
+| Параметр | По умолчанию |
+|---|---|
+| `model` | `claude-opus-5-5` |
+| `effort` | `low` |
+| `timeout` | 20 с |
+| `history-size` | 10 сообщений |
+| `rate-limit-per-hour` | 20 вопросов на пользователя |
+
+Если ключа нет, сеть недоступна или модель отказала, ассистент отвечает запасным ответом, собранным из данных пользователя. Такие ответы помечены `source: FALLBACK`.
+
+## Документация
+
+- [`docs/01_requirements_and_rules.md`](docs/01_requirements_and_rules.md) — требования и бизнес-правила
+- [`docs/02_ui_flows.md`](docs/02_ui_flows.md) — пользовательские сценарии
+- [`docs/03_diagrams.md`](docs/03_diagrams.md) — диаграммы
+
+## Деплой
+
+Сайт: http://bis-project.izettaioni.fvds.ru (демо-аккаунты те же, что в таблице выше).
+
+Деплой делает GitHub Actions ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) при пуше в `master` форка `IzettaIonni/BIS_project`. Сначала прогоняются тесты бэкенда и сборка фронтенда, затем собираются образы `bis-project-api` и `bis-project-web`, копируются на сервер и запускаются через [`deploy/docker-compose.yml`](deploy/docker-compose.yml). В командном репозитории этот job пропускается, потому что ключ деплоя есть только в форке.
+
+Свежие демо-данные (расписание строится на 14 дней вперёд от момента загрузки): Actions → «test and deploy» → Run workflow с галочкой `reset_demo`. База будет удалена и заполнена заново, зарегистрированные пользователи пропадут.
+
+На сервере секреты лежат в `~/bis-project/.env`: `DB_PASSWORD`, `APP_JWT_SECRET` и `ANTHROPIC_API_KEY`. Если ключ пустой, ассистент отвечает запасными ответами. Домен и проксирование обслуживает общий Caddy в `~/edge`.

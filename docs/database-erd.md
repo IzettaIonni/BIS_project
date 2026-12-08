@@ -1,84 +1,139 @@
 # Database ER Diagram
 
+The diagram reflects the Flyway schema in `db/migration` and its development
+seed data.
+
 ```mermaid
 erDiagram
-    users ||--o{ memberships : "has"
-    users ||--o{ classes : "trains"
-    users ||--o{ bookings : "makes"
-    classes ||--o{ bookings : "contains"
+    users ||--o| trainers : "profile"
+    trainers ||--o{ trainer_specializations : "has"
+    trainers ||--o{ gym_classes : "leads"
+
+    users ||--o{ bookings : "books"
+    gym_classes ||--o{ bookings : "has"
+    users ||--o{ memberships : "owns"
+    membership_plans ||--o{ memberships : "defines"
+
+    users ||--o{ visits : "checks in"
+    bookings o|--o{ visits : "may record"
+    users ||--o{ devices : "connects"
+    users ||--o{ metrics : "has"
+    devices ||--o{ metrics : "records"
 
     exercises ||--o{ exercise_muscle_groups : "targets"
     muscle_groups ||--o{ exercise_muscle_groups : "is targeted by"
-
     users ||--o{ workout_plans : "creates"
     users ||--o{ workout_plans : "is assigned"
     workout_plans ||--o{ workout_plan_exercises : "contains"
     exercises ||--o{ workout_plan_exercises : "used in"
-
     users ||--o{ workout_sessions : "performs"
-    workout_plans o|--o{ workout_sessions : "uses"
+    workout_plans o|--o{ workout_sessions : "is used by"
     workout_sessions ||--o{ workout_exercises : "contains"
     exercises ||--o{ workout_exercises : "performed as"
 
     users ||--o{ user_point_transactions : "earns"
     bookings o|--o{ user_point_transactions : "may award"
     workout_sessions o|--o{ user_point_transactions : "may award"
-
     users ||--o{ user_streaks : "has"
     bookings o|--o{ user_streaks : "latest class activity"
     workout_sessions o|--o{ user_streaks : "latest workout"
-
     users ||--o{ user_badges : "earns"
     badges ||--o{ user_badges : "is awarded"
     bookings o|--o{ user_badges : "may award"
     workout_sessions o|--o{ user_badges : "may award"
+    users ||--o{ refresh_tokens : "has"
+    users ||--o{ assistant_messages : "exchanges"
 
     users {
         bigint id PK
-        varchar full_name
         varchar email UK
-        varchar phone
         varchar password_hash
+        varchar full_name
+        varchar phone
         varchar role
-        timestamp_with_timezone created_at
-        integer token_version
+        timestamptz created_at
     }
 
-    memberships {
+    trainers {
         bigint id PK
-        bigint user_id FK
-        varchar plan_name
-        date starts_on
-        date ends_on
-        integer visit_limit
-        integer visits_remaining
-        integer price_kzt
-        varchar status
+        bigint user_id FK, UK
+        text bio
+        varchar photo_url
     }
 
-    classes {
+    trainer_specializations {
+        bigint trainer_id PK, FK
+        varchar specialization PK
+    }
+
+    gym_classes {
         bigint id PK
         varchar name
         varchar type
         bigint trainer_id FK
-        timestamp_with_timezone start_time
+        timestamptz start_time
         integer duration_min
+        timestamptz end_time
         varchar room
         integer capacity
-        integer available_seats
         varchar status
     }
 
     bookings {
         bigint id PK
-        bigint user_id FK
+        bigint client_id FK
         bigint class_id FK
         varchar status
-        timestamp_with_timezone booked_at
-        timestamp_with_timezone cancelled_at
-        timestamp_with_timezone checked_in_at
-        uuid qr_identifier UK
+        timestamptz booked_at
+        timestamptz cancelled_at
+        timestamptz checked_in_at
         uuid idempotency_key
+    }
+
+    membership_plans {
+        bigint id PK
+        varchar name
+        integer duration_days
+        integer visit_limit
+        integer price
+    }
+
+    memberships {
+        bigint id PK
+        bigint client_id FK
+        bigint plan_id FK
+        date start_date
+        date end_date
+        integer visits_left
+        varchar status
+    }
+
+    visits {
+        bigint id PK
+        bigint user_id FK
+        varchar gate
+        timestamptz checked_in_at
+        bigint booking_id FK
+    }
+
+    devices {
+        bigint id PK
+        bigint user_id FK
+        varchar provider
+        varchar name
+        varchar status
+        timestamptz connected_at
+        timestamptz last_sync_at
+    }
+
+    metrics {
+        bigint id PK
+        bigint user_id FK
+        bigint device_id FK
+        varchar type
+        double value
+        varchar unit
+        timestamptz recorded_at
     }
 
     muscle_groups {
@@ -105,7 +160,7 @@ erDiagram
         bigint user_id FK
         varchar name
         text description
-        timestamp_with_timezone created_at
+        timestamptz created_at
     }
 
     workout_plan_exercises {
@@ -121,10 +176,10 @@ erDiagram
         bigint id PK
         bigint user_id FK
         bigint plan_id FK
-        timestamp_with_timezone started_at
+        timestamptz started_at
         integer duration_min
         varchar status
-        timestamp_with_timezone completed_at
+        timestamptz completed_at
         text notes
     }
 
@@ -144,7 +199,7 @@ erDiagram
         varchar reason
         bigint booking_id FK
         bigint workout_session_id FK
-        timestamp_with_timezone created_at
+        timestamptz created_at
     }
 
     user_streaks {
@@ -157,7 +212,7 @@ erDiagram
         date last_activity_on
         bigint last_booking_id FK
         bigint last_workout_session_id FK
-        timestamp_with_timezone updated_at
+        timestamptz updated_at
     }
 
     badges {
@@ -170,8 +225,30 @@ erDiagram
     user_badges {
         bigint user_id PK, FK
         bigint badge_id PK, FK
-        timestamp_with_timezone awarded_at
+        timestamptz awarded_at
         bigint booking_id FK
         bigint workout_session_id FK
+    }
+
+    refresh_tokens {
+        bigint id PK
+        bigint user_id FK
+        varchar token_hash UK
+        timestamptz expires_at
+        boolean revoked
+    }
+
+    assistant_messages {
+        bigint id PK
+        bigint user_id FK
+        varchar role
+        text text
+        varchar source
+        timestamptz created_at
+    }
+
+    used_qr_nonces {
+        varchar nonce PK
+        timestamptz expires_at
     }
 ```

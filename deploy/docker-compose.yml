@@ -1,0 +1,51 @@
+name: bis-project
+
+# Secrets live in .env next to this file on the server (never in git):
+#   DB_PASSWORD, APP_JWT_SECRET, ANTHROPIC_API_KEY (may be empty: the assistant then uses its fallback)
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gym
+      POSTGRES_USER: gym
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gym -d gym"]
+      interval: 5s
+      retries: 20
+
+  app:
+    image: bis-project-api:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/gym
+      DB_USER: gym
+      DB_PASSWORD: ${DB_PASSWORD}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?set APP_JWT_SECRET in .env}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # dev profile loads the demo accounts and schedule, so the site can be tried right away
+      SPRING_PROFILES_ACTIVE: dev
+    mem_limit: 768m
+
+  web:
+    image: bis-project-web:latest
+    container_name: bis-project
+    restart: unless-stopped
+    depends_on:
+      - app
+    networks:
+      - default
+      - edge
+
+volumes:
+  db-data:
+
+networks:
+  edge:
+    external: true

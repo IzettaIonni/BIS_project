@@ -1,108 +1,37 @@
 package kz.gymbooking.repository;
 
-import java.time.OffsetDateTime;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Repository;
+import kz.gymbooking.domain.Role;
+import kz.gymbooking.domain.User;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
 
-@Repository
-public class UserRepository {
+public interface UserRepository extends Repository<User, Long> {
 
-    private static final RowMapper<UserRecord> ROW_MAPPER = (rs, rowNum) -> new UserRecord(
-            rs.getLong("id"),
-            rs.getString("full_name"),
-            rs.getString("email"),
-            rs.getString("phone"),
-            rs.getString("password_hash"),
-            rs.getString("role"),
-            rs.getInt("token_version"),
-            rs.getObject("created_at", OffsetDateTime.class));
+    Optional<User> findById(Long id);
 
-    private final JdbcTemplate jdbc;
+    /** Uses lower(email) so the uq_users_email functional index applies. */
+    @Query("select u from User u where lower(u.email) = lower(:email)")
+    Optional<User> findByEmailIgnoreCase(@Param("email") String email);
 
-    public UserRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
+    @Query("select count(u) > 0 from User u where lower(u.email) = lower(:email)")
+    boolean existsByEmailIgnoreCase(@Param("email") String email);
 
-    public Optional<UserRecord> findByEmail(String email) {
-        return jdbc.query("SELECT * FROM users WHERE email = ?", ROW_MAPPER, email).stream().findFirst();
-    }
+    User save(User user);
 
-    public Optional<UserRecord> findById(long id) {
-        return jdbc.query("SELECT * FROM users WHERE id = ?", ROW_MAPPER, id).stream().findFirst();
-    }
+    @Query(value = "select u from User u where (:role is null or u.role = :role) "
+            + "and (cast(:q as string) is null or lower(u.fullName) like lower(concat('%', cast(:q as string), '%')) "
+            + "or lower(u.email) like lower(concat('%', cast(:q as string), '%'))) order by u.id",
+            countQuery = "select count(u) from User u where (:role is null or u.role = :role) "
+                    + "and (cast(:q as string) is null or lower(u.fullName) like lower(concat('%', cast(:q as string), '%')) "
+                    + "or lower(u.email) like lower(concat('%', cast(:q as string), '%')))")
+    org.springframework.data.domain.Page<User> searchPage(@Param("role") Role role, @Param("q") String q,
+                                                          Pageable pageable);
 
-    public boolean lockById(long id) {
-        return !jdbc.query("SELECT id FROM users WHERE id = ? FOR UPDATE",
-                (rs, rowNum) -> rs.getLong(1), id).isEmpty();
-    }
-
-    public boolean existsByIdAndRole(long id, String role) {
-        Boolean exists = jdbc.queryForObject(
-                "SELECT EXISTS (SELECT 1 FROM users WHERE id = ? AND role = ?)",
-                Boolean.class, id, role);
-        return Boolean.TRUE.equals(exists);
-    }
-
-    public UserRecord create(String fullName, String email, String phone, String passwordHash, String role) {
-        Long id = jdbc.queryForObject("""
-                INSERT INTO users (full_name, email, phone, password_hash, role)
-                VALUES (?, ?, ?, ?, ?)
-                RETURNING id
-                """, Long.class, fullName, email, phone, passwordHash, role);
-        return findById(id).orElseThrow();
-    }
-
-    public List<UserRecord> findAll(String role, String query, int limit, int offset) {
-        StringBuilder sql = new StringBuilder("SELECT * FROM users WHERE 1 = 1");
-        List<Object> args = new ArrayList<>();
-        if (role != null) {
-            sql.append(" AND role = ?");
-            args.add(role);
-        }
-        if (query != null && !query.isBlank()) {
-            sql.append(" AND (full_name ILIKE ? OR email ILIKE ?)");
-            String pattern = "%" + query + "%";
-            args.add(pattern);
-            args.add(pattern);
-        }
-        sql.append(" ORDER BY id LIMIT ? OFFSET ?");
-        args.add(limit);
-        args.add(offset);
-        return jdbc.query(sql.toString(), ROW_MAPPER, args.toArray());
-    }
-
-    public boolean updateProfile(long id, String fullName, String phone) {
-        return jdbc.update("""
-                UPDATE users
-                SET full_name = COALESCE(?, full_name), phone = COALESCE(?, phone)
-                WHERE id = ?
-                """, fullName, phone, id) == 1;
-    }
-
-    public boolean updateRole(long id, String role) {
-        return jdbc.update("""
-                UPDATE users SET role = ?, token_version = token_version + 1
-                WHERE id = ?
-                """, role, id) == 1;
-    }
-
-    public boolean rotateTokenVersion(long id, int expectedVersion) {
-        return jdbc.update("""
-                UPDATE users SET token_version = token_version + 1
-                WHERE id = ? AND token_version = ?
-                """, id, expectedVersion) == 1;
-    }
-
-    public void revokeTokens(long id) {
-        jdbc.update("UPDATE users SET token_version = token_version + 1 WHERE id = ?", id);
-    }
-
-    public record UserRecord(long id, String fullName, String email, String phone, String passwordHash,
-                             String role, int tokenVersion, OffsetDateTime createdAt) {
+    default Page<User> search(Role role, String q, int limit, int offset) {
+        return OffsetLimit.toPage(searchPage(role, q, OffsetLimit.of(limit, offset)));
     }
 }
